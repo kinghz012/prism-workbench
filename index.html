@@ -1,0 +1,623 @@
+<!doctype html>
+<html lang="zh-CN" data-mode="system">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>个人工作台（公开版）</title>
+<style>
+:root{
+  color-scheme:light;
+  --bg:#eef1ea; --surface:#ffffff; --text:#1c1c1e; --dim:#5c6470; --border:#dde3da; --accent:#6fb4bc; --radius:16px;
+  --aurora1:#898cc7; --aurora2:#e4f6da; --aurora3:#fffode; --aurora-acc:#6fb4bc;
+  --study1:#0099ff; --study2:#fdfdfe; --study-acc:#e33f54;
+  --contest-bg:#02020a; --contest2:#029fdc; --contest-acc:#fc7340;
+  --cert1:#00318d; --cert-acc:#ff74cc;
+  --intl1:#0099ce; --intl-acc:#d63996;
+  --tools1:#0042ac; --tools2:#00ccff; --tools-acc:#63f080;
+  --sport1:#f42002; --sport2:#fdfdff; --sport-acc:#e3f000;
+  --eurasia1:#7fb069; --eurasia2:#eef7e6; --eurasia-acc:#4c956c;
+  --cream1:#f7f1de; --cream2:#2f4f3e; --cream-acc:#c9a227;
+}
+html[data-mode="dark"]{color-scheme:dark;--bg:#101014;--surface:#1b1b21;--text:#f2f2f5;--dim:#a6adb8;--border:#2e2e36}
+@media (prefers-color-scheme:dark){html[data-mode="system"]{color-scheme:dark;--bg:#101014;--surface:#1b1b21;--text:#f2f2f5;--dim:#a6adb8;--border:#2e2e36}}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:system-ui,"PingFang SC","Microsoft YaHei",sans-serif;color:var(--text);
+ background:radial-gradient(900px 480px at 12% -8%,rgba(137,140,199,.26),transparent 60%),radial-gradient(800px 460px at 88% 0%,rgba(111,180,188,.22),transparent 60%),radial-gradient(700px 500px at 55% 110%,rgba(228,246,218,.55),transparent 65%),var(--bg);
+ background-attachment:fixed;min-height:100vh}
+.font-display{font-family:"Songti SC","STSong",SimSun,"Times New Roman",serif}
+button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]){min-height:2.25rem}
+button{font:inherit;cursor:pointer;background:none;border:none;color:inherit}
+input,select,textarea{font:inherit;color:var(--text)}
+a{color:inherit}
+.glass{background:color-mix(in srgb,var(--surface) 72%,transparent);backdrop-filter:blur(14px) saturate(1.25);-webkit-backdrop-filter:blur(14px) saturate(1.25);border:1px solid color-mix(in srgb,var(--border) 80%,white 20%);border-radius:var(--radius);box-shadow:0 8px 28px rgba(20,24,40,.07);position:relative;overflow:hidden}
+.glass:hover{border-color:color-mix(in srgb,var(--spot,#898cc7) 30%,var(--border))}
+.spot-host{position:relative;overflow:hidden}
+/* 光标聚光灯：小光圈 130px，取每张卡自己的 --spot 单色系渐变（浓→淡），只在卡内发光，卡片本身不动 */
+.glass::before,.spot-host::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:2;background:radial-gradient(130px circle at var(--mx,-200px) var(--my,-200px),color-mix(in srgb,var(--spot,#898cc7) 40%,transparent),color-mix(in srgb,var(--spot,#898cc7) 15%,transparent) 55%,transparent 78%);opacity:0;transition:opacity .3s ease}
+.glass:hover::before,.spot-host:hover::before{opacity:1}
+/* 动态流光边框：悬停时 1.5px 边框持续旋转流动，只用每张卡 --spot 的单色系深浅渐变 */
+@property --fa{syntax:"<angle>";initial-value:0deg;inherits:false}
+@keyframes flow-border-spin{to{--fa:360deg}}
+.glass::after,.spot-host::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.5px;pointer-events:none;z-index:3;background:conic-gradient(from var(--fa),color-mix(in srgb,var(--spot,#898cc7) 30%,white),var(--spot,#898cc7),color-mix(in srgb,var(--spot,#898cc7) 55%,black),var(--spot,#898cc7),color-mix(in srgb,var(--spot,#898cc7) 30%,white));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude;opacity:0;transition:opacity .3s ease}
+.glass:hover::after,.spot-host:hover::after{opacity:1;animation:flow-border-spin 2.5s linear infinite}
+/* 动态渐变：渐变底卡片缓慢平移渐变位置 */
+@keyframes grad-pan{0%{background-position:0% 40%}100%{background-position:100% 60%}}
+.anim-grad{background-size:220% 220%!important;animation:grad-pan 9s ease-in-out infinite alternate}
+/* 天气卡背景：渐变缓慢呼吸平移 */
+@keyframes wx-pan{0%{background-position:0% 30%}100%{background-position:100% 70%}}
+.wx-bg-anim{background-size:170% 170%!important;animation:wx-pan 16s ease-in-out infinite alternate}
+/* 悬停反馈：上移 2px、阴影加深 */
+.lift-hover{transition:transform .15s ease-out,box-shadow .15s ease-out,filter .15s ease-out;cursor:pointer}
+.lift-hover:hover{transform:translateY(-2px);box-shadow:0 12px 28px rgba(20,24,40,.16);filter:brightness(.96) saturate(1.05)}
+.lift-hover:active{transform:translateY(0)}
+/* 动态天气效果（只在天气卡内播放） */
+@keyframes wx-spin{to{transform:rotate(360deg)}}
+.wx-sun-rays{animation:wx-spin 28s linear infinite}
+@keyframes wx-drift{0%,100%{transform:translateX(-14px)}50%{transform:translateX(18px)}}
+.wx-cloud{position:absolute;border-radius:999px;filter:blur(12px);pointer-events:none;animation:wx-drift 11s ease-in-out infinite}
+@keyframes wx-rain-fall{from{transform:translate(0,-28px);opacity:0}12%{opacity:1}88%{opacity:1}to{transform:translate(-30px,420px);opacity:0}}
+.wx-drop{position:absolute;top:0;width:2px;height:17px;border-radius:2px;background:linear-gradient(rgba(255,255,255,0),rgba(255,255,255,.9));pointer-events:none;animation:wx-rain-fall linear infinite}
+@keyframes wx-snow-fall{0%{transform:translate(0,-12px);opacity:0}12%{opacity:1}50%{transform:translate(16px,200px)}88%{opacity:1}100%{transform:translate(-8px,420px);opacity:0}}
+.wx-flake{position:absolute;top:0;border-radius:999px;background:#fff;pointer-events:none;animation:wx-snow-fall linear infinite}
+@keyframes wx-wind-move{0%{transform:translateX(-35%);opacity:0}18%{opacity:1}82%{opacity:1}100%{transform:translateX(115%);opacity:0}}
+.wx-streak{position:absolute;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.75),transparent);pointer-events:none;animation:wx-wind-move linear infinite}
+@keyframes wx-twinkle{0%,100%{opacity:.25}50%{opacity:1}}
+.wx-star{position:absolute;border-radius:999px;background:#fff;pointer-events:none;animation:wx-twinkle 2.8s ease-in-out infinite}
+.wx-span{min-width:0}
+@media(min-width:640px){.wx-span{grid-column:span 2}}
+@media(max-width:480px){.wx-big-icon{display:none}}
+.contest-card{background:linear-gradient(150deg,#0a0a18,#02020a 70%);color:#eaf6ff;border:1px solid rgba(2,159,220,.35);border-radius:var(--radius);box-shadow:0 10px 30px rgba(2,2,10,.45)}
+.contest-card .dim{color:#9db8cc}
+.capsule{position:absolute;left:6px;right:6px;border-radius:999px;background:color-mix(in srgb,var(--surface) 55%,transparent);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.65);box-shadow:inset 0 1px 0 rgba(255,255,255,.8),0 4px 14px rgba(30,35,60,.12);transition:top .45s cubic-bezier(.34,1.4,.4,1),height .45s cubic-bezier(.34,1.4,.4,1);pointer-events:none;z-index:0}
+@keyframes pop-in{from{opacity:0;transform:scale(.97) translateY(6px)}to{opacity:1;transform:scale(1) translateY(0)}}
+.pop-in{animation:pop-in .28s cubic-bezier(.22,1,.36,1)}
+@media (prefers-reduced-motion:reduce){.pop-in{animation:none}.capsule{transition:none}.anim-grad,.wx-bg-anim{animation:none}.glass:hover::after,.spot-host:hover::after{animation:none}.glass::before,.spot-host::before{transition:none}.wx-sun-rays,.wx-cloud,.wx-drop,.wx-flake,.wx-streak,.wx-star{animation:none}.wx-drop,.wx-flake,.wx-streak{display:none}.lift-hover{transition:none}.lift-hover:hover{transform:none}}
+.no-scrollbar::-webkit-scrollbar{display:none}.no-scrollbar{scrollbar-width:none}
+.layout{max-width:1440px;margin:0 auto;display:flex}
+aside.side{position:sticky;top:0;height:100vh;width:240px;flex-shrink:0;padding:16px;display:none}
+@media(min-width:768px){aside.side{display:block}}
+aside.side .panel{height:100%;display:flex;flex-direction:column;padding:12px}
+main.content{flex:1;min-width:0;padding:16px 12px 110px}
+@media(min-width:640px){main.content{padding-left:20px;padding-right:20px}}
+@media(min-width:768px){main.content{padding-bottom:40px}}
+nav.sidenav{position:relative;margin-top:8px;display:flex;flex-direction:column;gap:2px}
+nav.sidenav button{position:relative;z-index:1;display:flex;align-items:center;gap:10px;border-radius:999px;padding:8px 14px;text-align:left;font-size:14px;color:var(--dim)}
+nav.sidenav button[aria-current="page"]{font-weight:700;color:var(--text)}
+.dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+nav.bottomnav{position:fixed;left:0;right:0;bottom:0;z-index:40;border-top:1px solid var(--border);background:color-mix(in srgb,var(--surface) 85%,transparent);backdrop-filter:blur(18px);padding-bottom:env(safe-area-inset-bottom)}
+@media(min-width:768px){nav.bottomnav{display:none}}
+nav.bottomnav .row{display:flex;gap:4px;overflow-x:auto;padding:8px}
+nav.bottomnav button{flex-shrink:0;display:flex;flex-direction:column;align-items:center;gap:2px;border-radius:16px;padding:6px 12px;font-size:11px;color:var(--dim)}
+nav.bottomnav button[aria-current="page"]{background:color-mix(in srgb,var(--accent) 15%,transparent);font-weight:700;color:var(--text)}
+.sec-title{display:flex;align-items:baseline;gap:12px;margin-bottom:16px}
+.sec-title .bar{width:6px;height:28px;border-radius:999px;flex-shrink:0;align-self:center}
+.sec-title h2{margin:0;font-size:24px;line-height:1.2}
+.sec-title p{margin:2px 0 0;font-size:14px;color:var(--dim)}
+.grid{display:grid;gap:12px}.grid>*{min-width:0}.glass{min-width:0}
+@media(min-width:640px){.grid2{grid-template-columns:repeat(2,1fr)}}
+@media(min-width:1280px){.grid3{grid-template-columns:repeat(3,1fr)}}
+.card-pad{padding:16px}
+.btn{display:inline-flex;align-items:center;justify-content:center;border-radius:999px;padding:6px 16px;font-size:14px;font-weight:600;border:1px solid transparent;white-space:nowrap;flex-shrink:0}
+.btn-outline{border-color:var(--border);background:var(--surface)}
+.btn-white{color:#fff}
+.chip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:6px 12px;font-size:13px;border:1px solid var(--border);background:var(--surface)}
+input.field,select.field,textarea.field{border:1px solid var(--border);background:color-mix(in srgb,var(--surface) 80%,transparent);border-radius:12px;padding:8px 12px;font-size:14px;width:100%}
+.site-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+@media(min-width:640px){.site-grid{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:1024px){.site-grid{grid-template-columns:repeat(4,1fr)}}
+.site-cell{display:flex;align-items:center;gap:4px;padding:6px 6px 6px 12px}
+.site-cell .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;font-size:14px;font-weight:500;padding:0}
+.site-cell .ext{width:36px;height:36px;flex-shrink:0;display:flex;align-items:center;justify-content:center;border-radius:50%;font-size:16px;text-decoration:none}
+.modal-bg{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px}
+.hidden{display:none!important}
+.small{font-size:12px;color:var(--dim)}
+.muted{color:var(--dim)}
+.task-row{display:flex;align-items:center;gap:12px;padding:12px}
+.pdot{width:16px;height:16px;border-radius:50%;flex-shrink:0;box-shadow:0 0 0 2px rgba(255,255,255,.6);padding:0;min-height:0}
+.done-btn{width:36px;height:36px;flex-shrink:0;border-radius:50%;border:2px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:14px;padding:0;min-height:36px}
+.done-btn.on{border-color:var(--eurasia-acc);background:var(--eurasia-acc);color:#fff}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font-size:12px}
+.cal .d{border-radius:8px;padding:6px 0}
+.cal .today{background:var(--aurora1);color:#fff;font-weight:700}
+.wtabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px}
+.wtabs button{flex-shrink:0;border-radius:999px;padding:6px 16px;font-size:14px;border:1px solid var(--border);background:var(--surface)}
+.wtabs button.on{background:var(--study1);color:#fff;font-weight:600;border-color:transparent}
+.sched-grid{display:grid;grid-template-columns:repeat(7,minmax(118px,1fr));gap:8px;min-width:860px}
+.sched-wrap{overflow-x:auto;padding:12px}
+.course-box{border-radius:10px;background:var(--surface);padding:8px;font-size:12px;box-shadow:0 1px 3px rgba(0,0,0,.06);margin-bottom:6px}
+.rem-row{display:flex;align-items:center;gap:8px;border-radius:12px;border:1px solid rgba(0,153,255,.3);background:rgba(0,153,255,.05);padding:8px 12px}
+.rem-row.done{border-color:var(--border);background:transparent;opacity:.55}
+.habit-card{border-radius:24px;padding:20px;color:#fff;box-shadow:0 10px 24px rgba(244,32,2,.25);background:linear-gradient(140deg,#f42002,#fc7340)}
+.note-item{display:block;width:100%;text-align:left;border:1px solid var(--border);background:var(--surface);border-radius:12px;padding:12px}
+.note-item.on{border-color:var(--cream2);background:var(--cream1);color:#22392c}
+.cream-panel{border:1px solid rgba(47,79,62,.25);background:var(--cream1);color:#22392c;border-radius:16px;padding:16px;box-shadow:0 4px 14px rgba(0,0,0,.05)}
+.widget-tools{position:absolute;right:8px;top:8px;z-index:2;display:flex;gap:2px}
+.widget-tools button{width:32px;height:32px;min-height:32px;display:flex;align-items:center;justify-content:center;border-radius:50%;color:var(--dim);padding:0}
+.pressure-bars{display:flex;height:80px;align-items:flex-end;gap:4px}
+.pressure-bars div{flex:1;border-radius:4px 4px 0 0}
+.tagbtn{border-radius:999px;padding:4px 12px;font-size:12px;border:1px solid var(--border);background:var(--surface)}
+.tagbtn.on{background:var(--cream2);color:#fff;border-color:transparent}
+.accentbtn{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:6px 12px;font-size:14px;border:1px solid var(--border)}
+.accentbtn.on{box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--text)}
+.modebtn{border-radius:999px;padding:6px 16px;font-size:14px;border:1px solid var(--border)}
+.modebtn.on{background:var(--accent);color:#fff;font-weight:600;border-color:transparent}
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="side">
+    <div class="glass panel" style="--spot:#898cc7">
+      <div style="padding:8px 8px 4px">
+        <p class="font-display" style="font-size:20px;font-weight:700;margin:0;line-height:1.3">棱镜工作台</p>
+        <p style="font-size:12px;color:var(--dim);margin:2px 0 0">一束光穿过棱镜，回到本我</p>
+        <p style="font-size:12px;color:var(--eurasia-acc);margin:4px 0 0">公开版</p>
+      </div>
+      <nav class="sidenav" id="sideNav" aria-label="主导航"><div class="capsule" id="sideCapsule" style="top:0;height:40px"></div></nav>
+      <div style="margin-top:auto;padding:4px 8px;font-size:11px;line-height:1.6;color:var(--dim)">五道光：学业 · 竞赛 · 国际 · 服务 · 志愿</div>
+    </div>
+  </aside>
+  <main class="content">
+    <div style="margin-bottom:12px" id="mobileHead">
+      <p class="font-display" style="font-size:20px;font-weight:700;margin:0">棱镜工作台</p>
+      <p style="font-size:12px;color:var(--dim);margin:2px 0 0">一束光穿过棱镜，回到本我 · 公开版</p>
+    </div>
+    <div id="sections"></div>
+  </main>
+</div>
+<nav class="bottomnav" aria-label="主导航"><div class="row no-scrollbar" id="bottomNav"></div></nav>
+<div id="modalRoot"></div>
+<script>
+"use strict";
+/* ===== 工具 ===== */
+function shanghaiToday(){try{return new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Shanghai",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());}catch(e){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}}
+function todayStr(d){if(!d)return shanghaiToday();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+function parseD(s){return new Date(s+"T12:00:00");}
+function addDays(s,n){var d=parseD(s);d.setDate(d.getDate()+n);return todayStr(d);}
+function diffDays(a,b){return Math.round((parseD(b)-parseD(a))/86400000);}
+var WEEKDAY_CN=["日","一","二","三","四","五","六"];
+function weekdayOf(s){return parseD(s).getDay();}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function weatherLabel(c){if(c===0)return"晴";if(c<=2)return"多云";if(c===3)return"阴";if(c===45||c===48)return"雾";if(c>=51&&c<=57)return"毛毛雨";if(c>=61&&c<=67)return"雨";if(c>=71&&c<=77)return"雪";if(c>=80&&c<=82)return"阵雨";if(c>=85&&c<=86)return"阵雪";if(c>=95)return"雷阵雨";return"—";}
+/* ===== 数据：课表 / 站点 / 倒计时 ===== */
+var TERM_START="2026-09-07";
+function range(a,b,p){var o=[];for(var i=a;i<=b;i++){if(p==="odd"&&i%2===0)continue;if(p==="even"&&i%2===1)continue;o.push(i);}return o;}
+function u(){var s=new Set();for(var i=0;i<arguments.length;i++)arguments[i].forEach(function(x){s.add(x);});return Array.from(s).sort(function(a,b){return a-b;});}
+var PERIOD_TIMES={0:"08:00–08:40",1:"09:00–09:45",2:"09:46–10:30",3:"10:45–11:30",4:"11:31–12:15",5:"12:30–13:15",6:"13:16–14:00",7:"14:15–15:00",8:"15:01–15:45",9:"16:00–16:45",10:"16:46–17:30",11:"17:45–18:30",12:"18:31–19:15",13:"19:30–20:15",14:"20:16–21:00"};
+var COURSES=[
+{day:1,start:1,end:2,name:"财务管理",weeks:"1-4、6、8-17 周",weekSet:u(range(1,4),[6],range(8,17)),teacher:"郭东东",room:"南区 C-407",credits:3},
+{day:1,start:3,end:4,name:"大学英语 III",weeks:"1-4、6-16 周",weekSet:u(range(1,4),range(6,16)),teacher:"樊晨",room:"南区 C-402",credits:4},
+{day:1,start:9,end:10,name:"财务报告分析",weeks:"1-4、6-17 周",weekSet:u(range(1,4),range(6,17)),teacher:"薛萍",room:"南区 C-404",credits:3},
+{day:1,start:11,end:14,name:"市场调查实务",weeks:"10 周、12 周",weekSet:[10,12],teacher:"张蕊（10周）/ 李小鸭（12周）",room:"南区 D-310 录播教室",credits:2},
+{day:1,start:11,end:14,name:"商业数据爬取",weeks:"13-14 周",weekSet:[13,14],teacher:"张正豪",room:"南区 D-310 录播教室",credits:2},
+{day:2,start:1,end:4,name:"财务信息化工具与应用",weeks:"1-4、6-17 周",weekSet:u(range(1,4),range(6,17)),teacher:"吴永超",room:"南区 C-008 财务信息化实训室",credits:3},
+{day:2,start:7,end:8,name:"大学体育 III-无人机 3 班",weeks:"6-8 周",weekSet:[6,7,8],teacher:"程俊",room:"地点未显示",credits:1},
+{day:2,start:7,end:8,name:"财务管理",weeks:"2-16 周（双）",weekSet:range(2,16,"even"),teacher:"郭东东",room:"南区 C-404",credits:3},
+{day:2,start:9,end:10,name:"税法",weeks:"1-4、6-8 周（双）",weekSet:u(range(1,4),[6,8]),teacher:"周倩茹",room:"南区 C-404",credits:3},
+{day:2,start:13,end:14,name:"大学英语 III",weeks:"1-2 周",weekSet:[1,2],teacher:"樊晨",room:"南区 C-402",credits:4},
+{day:3,start:1,end:2,name:"中国近现代史纲要",weeks:"4-16 周（双）",weekSet:range(4,16,"even"),teacher:"王铮",room:"北区 C-209 多媒体教室",credits:3},
+{day:3,start:3,end:4,name:"大学英语 III",weeks:"1-4、6-16 周",weekSet:u(range(1,4),range(6,16)),teacher:"樊晨",room:"南区 C-402",credits:4},
+{day:3,start:9,end:10,name:"财务管理",weeks:"9 周",weekSet:[9],teacher:"郭东东",room:"南区 C-304",credits:3},
+{day:3,start:11,end:14,name:"市场调查实务",weeks:"10 周、12 周",weekSet:[10,12],teacher:"张蕊（10周）/ 李小鸭（12周）",room:"南区 D-310 录播教室",credits:2},
+{day:3,start:11,end:14,name:"商业数据爬取",weeks:"13-14 周",weekSet:[13,14],teacher:"王明钊",room:"南区 D-310 录播教室",credits:2},
+{day:4,start:1,end:2,name:"统计学",weeks:"2、6-14 周（双）、16-17 周",weekSet:u([2],range(6,14,"even"),[16,17]),teacher:"曹小菊",room:"南区 C-102 财税一体化实训室 1",credits:3},
+{day:4,start:1,end:2,name:"税法",weeks:"7 周、13 周",weekSet:[7,13],teacher:"周倩茹",room:"南区 D-313 金融实验室",credits:3},
+{day:4,start:3,end:4,name:"税法",weeks:"1-3、5-6、8-12、14-17 周",weekSet:u(range(1,3),[5,6],range(8,12),range(14,17)),teacher:"周倩茹",room:"南区 C-308",credits:3},
+{day:4,start:7,end:10,name:"财务信息化工具与应用",weeks:"10、12-17 周",weekSet:u([10],range(12,17)),teacher:"吴永超",room:"南区 D-006 证券与期货交易培训中心",credits:3},
+{day:5,start:3,end:4,name:"统计学",weeks:"1-2、5-17 周",weekSet:u([1,2],range(5,17)),teacher:"曹小菊",room:"南区 C-010 审计工作室",credits:3},
+{day:5,start:7,end:8,name:"中国近现代史纲要",weeks:"5-16 周",weekSet:range(5,16),teacher:"王铮",room:"北区 C-209 多媒体教室",credits:3},
+{day:5,start:9,end:10,name:"财务报告分析",weeks:"1、5-17 周（单）",weekSet:u([1],range(5,17,"odd")),teacher:"薛萍",room:"南区 C-404",credits:3},
+{day:5,start:11,end:14,name:"财务信息化工具与应用",weeks:"11 周",weekSet:[11],teacher:"吴永超",room:"南区 D-006 证券与期货交易培训中心",credits:3},
+{day:6,start:1,end:4,name:"市场调查实务",weeks:"10 周、12 周",weekSet:[10,12],teacher:"张蕊（10周）/ 李小鸭（12周）",room:"地点未显示",credits:2},
+{day:6,start:1,end:4,name:"商业数据爬取",weeks:"13-14 周",weekSet:[13,14],teacher:"王明钊",room:"地点未显示",credits:2},
+{day:6,start:7,end:8,name:"大学体育 III-无人机 3 班",weeks:"5-17 周",weekSet:range(5,17),teacher:"程俊",room:"体育场-足球场 A",credits:1},
+{day:7,start:1,end:4,name:"统计学",weeks:"2 周",weekSet:[2],teacher:"曹小菊",room:"南区 C-102 财税一体化实训室 1",credits:3},
+{day:7,start:1,end:4,name:"商业数据爬取",weeks:"13-14 周",weekSet:[13,14],teacher:"张正豪",room:"地点未显示",credits:2},
+{day:7,start:1,end:4,name:"市场调查实务",weeks:"10 周、12 周",weekSet:[10,12],teacher:"张蕊（10周）/ 李小鸭（12周）",room:"地点未显示",credits:2}
+];
+var UNSCHEDULED={name:"C 语言程序设计",weeks:"4-12 周",teacher:"山美娟",credits:1,note:"未安排固定节次与地点"};
+var SITE_GROUPS=[
+{group:"竞赛",sites:[{name:"数字化企业风险管理",url:"http://bpm-nk.sy.netinnet.cn/bpm/ifi/#/home"},{name:"审计实务",url:"http://audit-match.ckrs.cn/audit/#/login"},{name:"总决赛复盘站",url:"https://kinghz012.github.io/audit-finals-2026/platform.html"},{name:"AI+信息素养大赛",url:"https://csc.xxsuyang.com"},{name:"竞赛网址（IP 直连）",url:"http://43.143.222.183:8092/student/home"}]},
+{group:"学业校内",sites:[{name:"第二课堂",url:"https://stu.eurasia.edu"},{name:"畅课平台",url:"https://lms.eurasia.edu"},{name:"教务系统",url:"http://jwxt.eurasia.edu"},{name:"选课系统",url:"http://jwxk.eurasia.edu/xsxk/profile/index.html"},{name:"教务处",url:"https://jw.eurasia.edu/index.htm"},{name:"PBL 平台",url:"https://pbl.eurasia.edu/#/login"},{name:"微专业",url:"https://ilab.eurasia.edu/login#/openstudyvirtual/all/"},{name:"学习通",url:"https://passport2.chaoxing.com/login?fid=12&refer=http%3A%2F%2Fi.chaoxing.com"},{name:"智慧树",url:"https://passport.zhihuishu.com/login"}]},
+{group:"网课考证",sites:[{name:"蓝星考试",url:"https://kt.lanxingkaoshi.com/PC/?#/zhanghu"},{name:"会计教练",url:"https://www.kjjl100.com/personalcenter/mybuyedcourselist/"},{name:"之了课堂",url:"https://www.zlketang.com/personal/index.html?name=1"},{name:"小鹅通课程",url:"https://appnkyyz7qk9791.h5.xiaoeknow.com/p/course/ecourse/course_2W32pYmhetEg3v7s12zsp1sf6lt?type=2&sub_course_list_mode=0"},{name:"小鹅通学习中心",url:"https://study.xiaoe-tech.com/t_l/learnIndex?type=wx#/muti_index"},{name:"成绩查询",url:"https://cjcx.neea.edu.cn/html1/folder/21083/9970-1.htm"}]},
+{group:"国际英语",sites:[{name:"多邻国",url:"https://www.duolingo.cn/learn"},{name:"Unipus",url:"https://ucloud.unipus.cn/app/cmgt/course-management"},{name:"国际课程",url:"https://stu.chitp.harbourmooc.com/#/index"},{name:"外刊 PICK·READ",url:"http://pick-read.vip"}]},
+{group:"科研工具",sites:[{name:"科研废物导航",url:"https://yanweb.top"},{name:"paper2x 导航",url:"https://paper2x.noedgeai.com"},{name:"Dabbit AI",url:"https://dabbit-ai.com/research-toolbox"},{name:"企业信用公示",url:"https://he.gsxt.gov.cn/index.html"},{name:"财政部会计系统",url:"https://ausm.mof.gov.cn/index/"},{name:"软著登记",url:"https://register.ccopyright.com.cn/registration.html#/registerSoft"},{name:"玻尔",url:"https://www.bohrium.com/bohrscience/invite"},{name:"玻尔大使后台",url:"https://partner.bohrium.com/"}]},
+{group:"AI 工具",sites:[{name:"DeepSeek",url:"https://chat.deepseek.com"},{name:"豆包",url:"https://www.doubao.com/chat/"},{name:"千问",url:"https://www.qianwen.com"},{name:"扣子",url:"https://www.coze.cn"},{name:"阶跃星辰",url:"https://chat.stepfun.com/chats/new"},{name:"讯飞星火",url:"https://xinghuo.xfyun.cn/desk/"},{name:"通义听悟",url:"https://tingwu.aliyun.com/doc/transcripts/"},{name:"读书 AI",url:"https://app.suxue.pro"},{name:"UXBot",url:"https://www.uxbot.cn"},{name:"ChatSPSS",url:"https://chatspss.cn"},{name:"论文写作",url:"https://paper.huimengxinhe.com/login"},{name:"Meoo 技能市场",url:"https://meoo.com/skills/categories/data"}]},
+{group:"常用办公",sites:[{name:"抖音",url:"https://www.douyin.com"},{name:"微信文件传输助手",url:"https://filehelper.weixin.qq.com"},{name:"小红书",url:"https://www.xiaohongshu.com"},{name:"微博",url:"https://weibo.com"},{name:"飞书",url:"https://www.feishu.cn"},{name:"百度网盘",url:"https://pan.baidu.com"},{name:"网易云音乐",url:"https://music.163.com"},{name:"有道词典",url:"https://dict.youdao.com"},{name:"腾讯会议",url:"https://meeting.tencent.com"},{name:"Get 笔记",url:"https://biji.com"},{name:"ima",url:"https://ima.qq.com"},{name:"百词斩",url:"https://www.baicizhan.com"}]},
+{group:"AI 作品",sites:[{name:"AI 动手四周营教学站",url:"https://kinghz012.github.io/eurasia-ai-camp/"},{name:"云公寓五楼 · 星火地图",url:"https://emxnp6j42fubi.ok.kimi.link/"}]},
+{group:"生活电商",sites:[{name:"美团",url:"https://www.meituan.com"},{name:"闲鱼",url:"https://www.goofish.com"},{name:"得物",url:"https://www.dewu.com"},{name:"拼多多",url:"https://www.pinduoduo.com"},{name:"京东",url:"https://www.jd.com"},{name:"淘宝",url:"https://www.taobao.com"},{name:"大麦",url:"https://www.damai.cn"},{name:"B 站",url:"https://www.bilibili.com"},{name:"12306",url:"https://www.12306.cn"}]}
+];
+var COUNTDOWNS=[
+{title:"智能审计总决赛",date:"2026-12-05",note:"广东财贸职业学院 · 清远校区",zone:"contest"},
+{title:"八大实习二期缴费",date:"2026-12-11",note:"别错过缴费窗口",zone:"cert"},
+{title:"一带一路总决赛答辩",date:"2026-12-12",note:"12.12–12.15 线下答辩",zone:"contest"},
+{title:"PCMA 初级考试",date:"2026-12-19",note:"2026-12-19 09:00–11:30 · 居家线上闭卷考试（管理会计师专业能力）",zone:"cert"},
+{title:"初级会计考试",date:"2027-05-01",note:"2027 年 5 月 · 具体日期待官方公告",zone:"cert",monthOnly:true},
+{title:"英语四级 CET-4",date:"2026-12-12",note:"2026-12-12（周六）09:00–11:20 笔试 · 与一带一路总决赛答辩（12.12–12.15）撞期",zone:"cert"},
+{title:"初级审计师考试",date:"2027-09-01",note:"2027 年 9 月 · 具体日期待官方公告",zone:"cert",monthOnly:true},
+{title:"CISA",date:"",note:"随约随考，定于 12 月初参加：报名缴费后 6 个月资格期内，在 PSI 考点或在线监考预约",zone:"cert",flexible:true}
+];
+var HABITS=["晨读","外刊阅读","英语单词","多邻国学习","英语口语","早睡"];
+/* 快递平台官方查询入口（域名与客服电话与全栈版一致，逐一核对官方站点）；公开版只保留平台入口，不含任何运单登记数据 */
+var EXPRESS_PLATFORMS=[
+{name:"顺丰速运",url:"https://www.sf-express.com",hotline:"95338"},
+{name:"菜鸟",url:"https://cainiao.com/",hotline:"951966"},
+{name:"中通快递",url:"https://zto.com/",hotline:"95311"},
+{name:"圆通速递",url:"https://www.yto.net.cn/",hotline:"95554"},
+{name:"韵达速递",url:"https://yundaex.com/",hotline:"95546"},
+{name:"申通快递",url:"https://sto.cn/",hotline:"95543"},
+{name:"京东物流",url:"https://jdl.com/",hotline:"950616"},
+{name:"中国邮政 EMS",url:"https://www.ems.com.cn/",hotline:"11183"}
+];
+var PLATFORMS=[{name:"畅课平台",url:"https://lms.eurasia.edu"},{name:"学习通",url:"https://passport2.chaoxing.com/login?fid=12&refer=http%3A%2F%2Fi.chaoxing.com"},{name:"智慧树",url:"https://passport.zhihuishu.com/login"},{name:"Unipus",url:"https://ucloud.unipus.cn/app/cmgt/course-management"},{name:"小鹅通学习中心",url:"https://study.xiaoe-tech.com/t_l/learnIndex?type=wx#/muti_index"},{name:"国际课程",url:"https://stu.chitp.harbourmooc.com/#/index"}];
+function termWeek(ds){return Math.floor(diffDays(TERM_START,ds)/7)+1;}
+function teacherForWeek(t,w){if(t.indexOf("周）")===-1)return t;var parts=t.split(/\s*\/\s*/);for(var i=0;i<parts.length;i++){var m=parts[i].match(/（(\d+)(?:-(\d+))?周）/);if(m){var a=+m[1],b=m[2]?+m[2]:a;if(w>=a&&w<=b)return parts[i].replace(/（[^）]*）/,"");}}return t;}
+function dow17(ds){var d=weekdayOf(ds);return d===0?7:d;}
+function coursesOn(ds){var w=termWeek(ds),d=dow17(ds);return COURSES.filter(function(c){return c.day===d&&c.weekSet.indexOf(w)>-1;}).sort(function(a,b){return a.start-b.start;});}
+</script>
+<script>
+"use strict";
+var NAV=[{id:"overview",label:"总览",dot:"#898cc7"},{id:"schedule",label:"课表",dot:"#0099ff"},{id:"tasks",label:"待办 DDL",dot:"#e3f000"},{id:"contest",label:"竞赛",dot:"#029fdc"},{id:"cert",label:"考证",dot:"#ff74cc"},{id:"study",label:"学业平台",dot:"#0099ff"},{id:"intl",label:"国际",dot:"#d63996"},{id:"tools",label:"工具",dot:"#00ccff"},{id:"life",label:"生活入口",dot:"#fc7340"},{id:"express",label:"快递",dot:"#f59e0b"},{id:"notes",label:"速记",dot:"#2f4f3e"},{id:"checkin",label:"打卡",dot:"#f42002"},{id:"settings",label:"设置与备份",dot:"#6fb4bc"}];
+var state={section:"overview",tasks:[{id:1,title:"碳金融融合版作业",due:"2026-11-30T16:00",priority:0,done:true},{id:2,title:"AI FOR GOOD CAMP DEMO day",due:"2026-11-30",priority:0,done:true},{id:3,title:"智能审计总决赛（广东财贸职业学院清远校区）",due:"2026-12-05",priority:0,done:false},{id:4,title:"八大实习二期缴费",due:"2026-12-11",priority:1,done:false},{id:5,title:"一带一路总决赛线下答辩（12.12–12.15）",due:"2026-12-12",priority:1,done:false}],nextTaskId:6,notes:[],nextNoteId:1,checkins:[],reminders:[],nextRemId:1,settings:{mode:"system",accent:"#d63996",cities:["西安","清远","成都","沧州"],focus:["","",""],review:"",courseDone:{"2026-11-29":["市场调查实务|1"],"2026-11-30":["财务管理|1","大学英语 III|3","财务报告分析|9","商业数据爬取|11"]}},layout:["clock","weather","focus","countdown","next7","pressure","checkin","review","quick"],schedWeek:null,schedDay:null,calMonth:null,noteSel:null,noteMode:"edit",tagFilter:"",weatherData:null,weatherLoading:false,weatherCity:0};
+state.schedWeek=termWeek(shanghaiToday());state.schedDay=dow17(shanghaiToday());state.calMonth=shanghaiToday().slice(0,7);
+var WIDGETS=["clock","weather","focus","countdown","next7","pressure","checkin","review","quick"];
+function $(id){return document.getElementById(id);}
+function sectionTitle(t,sub,color){return '<div class="sec-title"><span class="bar" style="background:'+color+'"></span><div><h2 class="font-display">'+esc(t)+'</h2>'+(sub?'<p>'+esc(sub)+'</p>':"")+'</div></div>';}
+function glassOpen(spot,cls){return '<div class="glass '+(cls||"")+'" style="--spot:'+spot+'">';}
+/* 逐卡渐变调色板：同一界面内卡片依次取不同半透明渐变（与全栈版一致） */
+var CARD_GRADIENTS=[
+"linear-gradient(135deg, rgba(137,140,199,0.22), rgba(228,246,218,0.10) 62%, transparent)",
+"linear-gradient(135deg, rgba(0,153,255,0.16), rgba(0,204,255,0.07) 62%, transparent)",
+"linear-gradient(135deg, rgba(214,57,150,0.14), rgba(124,58,237,0.10) 62%, transparent)",
+"linear-gradient(135deg, rgba(127,176,105,0.20), rgba(227,240,0,0.07) 62%, transparent)",
+"linear-gradient(135deg, rgba(252,115,64,0.16), rgba(245,158,11,0.08) 62%, transparent)",
+"linear-gradient(135deg, rgba(111,180,188,0.22), rgba(0,153,206,0.09) 62%, transparent)",
+"linear-gradient(135deg, rgba(201,162,39,0.16), rgba(255,240,222,0.10) 62%, transparent)"];
+function cardGradient(i){return CARD_GRADIENTS[i%CARD_GRADIENTS.length];}
+/* 站点入口网格：点击整卡直接在本地浏览器新标签打开，台内不再内嵌 */
+function siteGrid(sites,accent){var h='<div class="site-grid">';sites.forEach(function(s,i){h+='<a href="'+esc(s.url)+'" target="_blank" rel="noreferrer" class="glass anim-grad lift-hover site-cell" style="--spot:'+accent+';background:'+cardGradient(i)+';text-decoration:none" aria-label="在浏览器打开'+esc(s.name)+'"><span class="nm">'+esc(s.name)+'</span><span class="ext" style="color:'+accent+'" aria-hidden="true">↗</span></a>';});return h+"</div>";}
+function zoneLinks(title,sub,color,groupNames,extra){var h=sectionTitle(title,sub,color)+(extra||"");SITE_GROUPS.filter(function(g){return groupNames.indexOf(g.group)>-1;}).forEach(function(g){h+='<h3 style="font-size:14px;font-weight:700;color:var(--dim);margin:18px 0 8px">'+esc(g.group)+'</h3>'+siteGrid(g.sites,color);});return h;}
+function streakOf(habit){var set=new Set(state.checkins.filter(function(c){return c.habit===habit;}).map(function(c){return c.date;}));var s=0,d=shanghaiToday();if(!set.has(d))d=addDays(d,-1);while(set.has(d)){s++;d=addDays(d,-1);}return s;}
+/* ===== 提醒面板 ===== */
+function remindersHTML(compact){
+  var today=shanghaiToday(),week=termWeek(today),tc=coursesOn(today);
+  var doneMap=state.settings.courseDone[today]||[];var doneSet=new Set(doneMap);
+  var openC=tc.filter(function(c){return !doneSet.has(c.name+"|"+c.start);}).length;
+  var openR=state.reminders.filter(function(r){return !r.done;}).length;var pending=openC+openR;
+  var h='<div class="glass card-pad" style="--spot:#0099ff;'+(compact?"":"margin-bottom:16px")+'"><div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap"><h3 class="font-display" style="margin:0;font-size:18px">学习提醒</h3>'+(pending>0?'<span style="background:#e33f54;color:#fff;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700">'+pending+' 条未处理</span>':'<span style="background:#4c956c;color:#fff;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700">全部处理完</span>')+'<span class="small" style="margin-left:auto">点条目直达对应平台</span></div>';
+  h+='<p class="small" style="font-weight:700;margin:0 0 6px">今日课程 · 第 '+week+' 周</p>';
+  if(tc.length===0)h+='<p style="font-size:14px;color:var(--dim)">今天没有课。</p>';
+  else{h+='<div style="display:grid;gap:6px;margin-bottom:12px">';tc.forEach(function(c){var key=c.name+"|"+c.start,done=doneSet.has(key);h+='<div class="rem-row'+(done?" done":"")+'"><button type="button" class="done-btn'+(done?" on":"")+'" style="border-color:rgba(0,153,255,.5)" data-course-toggle="'+esc(key)+'" aria-label="标记课程 '+esc(c.name)+' 处理状态">'+(done?"✓":"")+'</button><a href="https://lms.eurasia.edu" target="_blank" rel="noreferrer" style="flex:1;min-width:0;text-decoration:none;color:inherit" aria-label="在浏览器打开畅课平台"><span style="display:block;font-size:14px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;'+(done?"text-decoration:line-through":"")+'">'+esc(c.name)+'</span><span class="small" style="display:block">第 '+c.start+'–'+c.end+' 节 · '+(PERIOD_TIMES[c.start]||"").split("–")[0]+'–'+((PERIOD_TIMES[c.end]||"").split("–")[1]||"")+' · '+esc(c.room)+' · '+esc(teacherForWeek(c.teacher,week))+'</span></a></div>';});h+='</div>';}
+  function rrow(r){return '<div class="rem-row'+(r.done?" done":"")+'"><button type="button" class="done-btn'+(r.done?" on":"")+'" data-rem-toggle="'+r.id+'" aria-label="标记提醒处理状态">'+(r.done?"✓":"")+'</button><a href="'+esc(r.url)+'" target="_blank" rel="noreferrer" style="flex:1;min-width:0;text-decoration:none;color:inherit" aria-label="在浏览器打开'+esc(r.platform)+'"><span style="display:block;font-size:14px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;'+(r.done?"text-decoration:line-through":"")+'">'+esc(r.course)+' · '+esc(r.title)+'</span><span class="small" style="display:block">'+esc(r.platform)+(r.due?' · 截止 '+esc(r.due.replace("T"," ")):"")+' · 点此打开</span></a><button type="button" data-rem-del="'+r.id+'" aria-label="删除提醒" style="padding:0 8px;color:var(--dim)">✕</button></div>';}
+  var hw=state.reminders.filter(function(r){return r.kind==="homework";}),fl=state.reminders.filter(function(r){return r.kind==="file";});
+  h+='<p class="small" style="font-weight:700;margin:0 0 6px">待做作业</p><div style="display:grid;gap:6px;margin-bottom:12px">'+(hw.length?hw.map(rrow).join(""):'<p style="font-size:14px;color:var(--dim);margin:0">暂无作业提醒（巡查推送或下方手动添加后会出现在这里）。</p>')+'</div>';
+  h+='<p class="small" style="font-weight:700;margin:0 0 6px">待看课件与新课程文件</p><div style="display:grid;gap:6px;margin-bottom:12px">'+(fl.length?fl.map(rrow).join(""):'<p style="font-size:14px;color:var(--dim);margin:0">暂无课件提醒。</p>')+'</div>';
+  h+='<div style="border:1px solid var(--border);border-radius:12px;padding:12px;background:color-mix(in srgb,var(--surface) 70%,transparent)"><div class="grid" style="grid-template-columns:1fr;gap:8px" id="remForm"><div style="display:grid;gap:8px;grid-template-columns:1fr 1fr" class="rem-grid"><select id="rfKind" class="field" aria-label="提醒类型" style="width:auto"><option value="homework">待做作业</option><option value="file">待看课件 / 新文件</option></select><select id="rfPlatform" class="field" aria-label="所在平台" style="width:auto">'+PLATFORMS.map(function(p){return '<option value="'+esc(p.name)+'">'+esc(p.name)+'</option>';}).join("")+'</select></div><input id="rfCourse" class="field" placeholder="课程名，如：税法" aria-label="课程名"><input id="rfTitle" class="field" placeholder="作业名 / 文件名" aria-label="作业名或文件名"><input id="rfDue" type="datetime-local" class="field" aria-label="截止时间（可选）"><p id="rfErr" style="color:#e33f54;font-size:14px;margin:0" class="hidden"></p><button type="button" class="btn btn-white" style="background:#0099ff" id="rfAdd">保存提醒</button></div></div>';
+  return h+"</div>";
+}
+function bindReminders(root){
+  root.querySelectorAll("[data-course-toggle]").forEach(function(b){b.addEventListener("click",function(){var today=shanghaiToday();var arr=(state.settings.courseDone[today]||[]).slice();var k=b.getAttribute("data-course-toggle");var i=arr.indexOf(k);if(i>-1)arr.splice(i,1);else arr.push(k);state.settings.courseDone[today]=arr;render();});});
+  root.querySelectorAll("[data-rem-toggle]").forEach(function(b){b.addEventListener("click",function(){var r=state.reminders.find(function(x){return x.id===+b.getAttribute("data-rem-toggle");});if(r)r.done=!r.done;render();});});
+  root.querySelectorAll("[data-rem-del]").forEach(function(b){b.addEventListener("click",function(){state.reminders=state.reminders.filter(function(x){return x.id!==+b.getAttribute("data-rem-del");});render();});});
+  var add=root.querySelector("#rfAdd");if(add)add.addEventListener("click",function(){var course=root.querySelector("#rfCourse").value.trim(),title=root.querySelector("#rfTitle").value.trim();var err=root.querySelector("#rfErr");if(!course||!title){err.textContent="课程名和标题都要填";err.classList.remove("hidden");return;}var pn=root.querySelector("#rfPlatform").value;var p=PLATFORMS.find(function(x){return x.name===pn;})||PLATFORMS[0];state.reminders.unshift({id:state.nextRemId++,kind:root.querySelector("#rfKind").value,course:course,title:title,due:root.querySelector("#rfDue").value||null,platform:p.name,url:p.url,done:false});render();});
+}
+/* ===== 天气卡：天空底图 + 动态天气效果 + 玻璃指标面板（颜色随天气状况与昼夜变，与全栈版一致） ===== */
+function skyKindOf(code){if(code===0)return"clear";if(code<=2)return"cloudy";if(code===3)return"overcast";if(code===45||code===48)return"fog";if(code>=95)return"thunder";if((code>=71&&code<=77)||(code>=85&&code<=86))return"snow";return"rain";}
+function skyTheme(code,isDay){
+  var kind=skyKindOf(code);
+  if(!isDay&&(kind==="clear"||kind==="cloudy"||kind==="overcast"))return{kind:kind,bg:"linear-gradient(165deg, #0a1c3d, #173763 55%, #2a4d7f)",text:"#e8eff9",sub:"rgba(232,239,249,0.72)",panel:"rgba(255,255,255,0.13)"};
+  switch(kind){
+    case "clear":return{kind:kind,bg:"linear-gradient(165deg, #5fb2f5, #9fd2fb 55%, #dff1ff)",text:"#11365c",sub:"rgba(17,54,92,0.68)",panel:"rgba(255,255,255,0.38)"};
+    case "cloudy":return{kind:kind,bg:"linear-gradient(165deg, #74a9d8, #a9cbe9 55%, #dceefb)",text:"#173d5e",sub:"rgba(23,61,94,0.64)",panel:"rgba(255,255,255,0.34)"};
+    case "overcast":return{kind:kind,bg:"linear-gradient(165deg, #7e97ad, #aebfcd 60%, #ccd9e3)",text:"#22384c",sub:"rgba(34,56,76,0.64)",panel:"rgba(255,255,255,0.30)"};
+    case "fog":return{kind:kind,bg:"linear-gradient(165deg, #93a9ba, #bfccd6 60%, #dde6ec)",text:"#2b3f52",sub:"rgba(43,63,82,0.62)",panel:"rgba(255,255,255,0.32)"};
+    case "rain":return{kind:kind,bg:"linear-gradient(165deg, #46698c, #6f93b4 55%, #9db8cf)",text:"#f0f6fb",sub:"rgba(240,246,251,0.76)",panel:"rgba(255,255,255,0.16)"};
+    case "snow":return{kind:kind,bg:"linear-gradient(165deg, #a9c8e6, #d7e9f8 55%, #f2f9ff)",text:"#274b6d",sub:"rgba(39,75,109,0.64)",panel:"rgba(255,255,255,0.42)"};
+    case "thunder":return{kind:kind,bg:"linear-gradient(165deg, #31364e, #4c5470 55%, #6a7194)",text:"#eceff8",sub:"rgba(236,239,248,0.74)",panel:"rgba(255,255,255,0.14)"};
+  }
+}
+function windDirLabel(deg){var dirs=["北","东北","东","东南","南","西南","西","西北"];return dirs[Math.round(deg/45)%8];}
+function beaufort(kmh){var bounds=[1,6,12,20,29,39,50,62,75,89,103,118],lvl=0;for(var i=0;i<bounds.length;i++)if(kmh>=bounds[i])lvl++;return lvl;}
+function aqiInfo(aqi){if(aqi<=50)return{label:"优",color:"#43a047"};if(aqi<=100)return{label:"良",color:"#c9a227"};if(aqi<=150)return{label:"轻度污染",color:"#f59e0b"};if(aqi<=200)return{label:"中度污染",color:"#e33f54"};if(aqi<=300)return{label:"重度污染",color:"#7c3aed"};return{label:"严重污染",color:"#7a1f2b"};}
+function weatherIcon(code,isDay,size){
+  var sun='<g stroke="currentColor" stroke-width="1.7" stroke-linecap="round" fill="none"><circle cx="12" cy="12" r="4" fill="currentColor" stroke="none"/><path d="M12 3v2.2M12 18.8V21M3 12h2.2M18.8 12H21M5.2 5.2l1.6 1.6M17.2 17.2l1.6 1.6M18.8 5.2l-1.6 1.6M6.8 17.2l-1.6 1.6"/></g>';
+  var moon='<path d="M20 13.6A8.2 8.2 0 1 1 10.4 4 6.6 6.6 0 0 0 20 13.6z" fill="currentColor"/>';
+  var cloud='<path d="M7 19h9.5a4.2 4.2 0 0 0 .8-8.3A5.6 5.6 0 0 0 6.5 9.1 4.3 4.3 0 0 0 7 19z" fill="currentColor"/>';
+  var smallOrb=isDay?'<g stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"><circle cx="17.5" cy="6.5" r="2.4" fill="currentColor" stroke="none"/><path d="M17.5 1.8v1.4M12.8 6.5h1.4M22.2 6.5h-1.4M14.2 3.2l1 1M20.8 3.2l-1 1"/></g>':'<path d="M19.5 8.6A3.6 3.6 0 1 1 15.4 3 2.9 2.9 0 0 0 19.5 8.6z" fill="currentColor" opacity="0.85"/>';
+  var body;
+  if(code===0)body=isDay?sun:moon;
+  else if(code<=2)body=smallOrb+'<g transform="translate(-1.5 2.5) scale(0.94)">'+cloud+'</g>';
+  else if(code===3)body='<g opacity="0.45" transform="translate(4.5 -1) scale(0.8)">'+cloud+'</g><g transform="translate(-2 3) scale(0.95)">'+cloud+'</g>';
+  else if(code===45||code===48)body='<g transform="translate(0 -1.5)">'+cloud+'</g><g stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M6 20.5h12M8.5 23h9"/></g>';
+  else if((code>=71&&code<=77)||(code>=85&&code<=86))body='<g transform="translate(0 -2)">'+cloud+'</g><g fill="currentColor"><circle cx="8" cy="20" r="1.3"/><circle cx="12.5" cy="21.5" r="1.3"/><circle cx="17" cy="20" r="1.3"/></g>';
+  else if(code>=95)body='<g transform="translate(0 -2)">'+cloud+'</g><path d="M12.5 16.5 9.8 21h2.2l-1 3 3.4-4.8h-2.2l1.1-2.7z" fill="currentColor"/>';
+  else body='<g transform="translate(0 -2)">'+cloud+'</g><g stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8.5 17.5 7.5 21M12.8 17.5 11.8 21M17 17.5 16 21"/></g>';
+  return '<svg width="'+size+'" height="'+size+'" viewBox="0 0 24 24" aria-hidden="true" focusable="false" style="flex-shrink:0">'+body+'</svg>';
+}
+function weatherEffectsHTML(kind,isDay,windSpeed){
+  var h='<div style="position:absolute;inset:0;overflow:hidden;pointer-events:none" aria-hidden="true">',i;
+  if(kind==="clear"&&isDay)h+='<div class="wx-sun-rays" style="position:absolute;top:-48px;right:0;width:160px;height:160px;border-radius:50%;background:repeating-conic-gradient(rgba(255,205,80,0.45) 0deg 7deg, transparent 7deg 20deg)"></div><div style="position:absolute;right:48px;top:8px;width:56px;height:56px;border-radius:50%;background:radial-gradient(circle, #ffe9a8, #ffd76e 65%, rgba(255,215,110,0))"></div>';
+  else if(kind==="clear"&&!isDay){h+='<div style="position:absolute;right:40px;top:16px;width:44px;height:44px;border-radius:50%;background:radial-gradient(circle at 35% 35%, #fdf6d8, #e8ddae 70%);box-shadow:0 0 24px rgba(253,246,216,0.5)"></div>';for(i=0;i<12;i++)h+='<span class="wx-star" style="left:'+((i*83)%96)+'%;top:'+((i*37)%55)+'%;width:'+(i%3===0?3:2)+'px;height:'+(i%3===0?3:2)+'px;animation-delay:'+((i%5)*0.5)+'s"></span>';}
+  if(kind==="cloudy"||kind==="overcast"||kind==="fog")h+='<div class="wx-cloud" style="width:190px;height:56px;left:6%;top:18px;background:rgba(255,255,255,0.5)"></div><div class="wx-cloud" style="width:150px;height:44px;right:8%;top:66px;background:rgba(255,255,255,0.38);animation-delay:-5s"></div>';
+  if(kind==="rain"||kind==="thunder")for(i=0;i<16;i++)h+='<span class="wx-drop" style="left:'+((i*61)%100)+'%;animation-duration:'+(0.85+(i%5)*0.14)+'s;animation-delay:'+((i%8)*0.3)+'s"></span>';
+  if(kind==="snow")for(i=0;i<14;i++)h+='<span class="wx-flake" style="left:'+((i*67)%100)+'%;width:'+(4+(i%3)*2)+'px;height:'+(4+(i%3)*2)+'px;animation-duration:'+(3.4+(i%5)*0.7)+'s;animation-delay:'+((i%7)*0.6)+'s"></span>';
+  if(windSpeed!=null&&windSpeed>=25)for(i=0;i<3;i++)h+='<span class="wx-streak" style="left:0;width:55%;top:'+(22+i*26)+'%;animation-duration:'+(2.6+i*0.8)+'s;animation-delay:'+(i*0.9)+'s"></span>';
+  return h+"</div>";
+}
+function weatherCardHTML(withTools){
+  var cities=state.settings.cities;
+  if(!cities.length)return '<div class="glass card-pad" style="--spot:#6fb4bc"><p style="font-size:14px;font-weight:700;margin:0 0 8px">天气</p><p style="font-size:14px;color:var(--dim);margin:0">还没有设置城市。</p><button type="button" style="color:#0099ce;font-size:14px;font-weight:500;padding:0;margin-top:8px" data-go="settings">去设置添加城市 →</button></div>';
+  var idx=Math.min(Math.max(state.weatherCity||0,0),cities.length-1),city=cities[idx];
+  var w=state.weatherData?state.weatherData[idx]:null;
+  var status=state.weatherLoading?"pending":(!w?"error":(w.found?"ok":"notfound"));
+  var code=status==="ok"?w.code:2,isDay=status==="ok"?w.isDay:true;
+  var theme=skyTheme(code,isDay);
+  var panel='background:'+theme.panel+';border:1px solid rgba(255,255,255,0.35);border-radius:16px;padding:8px 12px';
+  var h='<div class="spot-host wx-bg-anim" style="--spot:#6fb4bc;border-radius:var(--radius);box-shadow:0 10px 30px rgba(20,24,40,.18);background:'+theme.bg+';color:'+theme.text+'">';
+  if(status==="ok")h+=weatherEffectsHTML(theme.kind,isDay,w.windSpeed);
+  h+='<div style="position:relative;padding:16px 20px">';
+  if(withTools)h+='<div class="widget-tools"><button type="button" data-wmove="-1" data-wid="weather" aria-label="上移部件" style="color:'+theme.text+'">↑</button><button type="button" data-wmove="1" data-wid="weather" aria-label="下移部件" style="color:'+theme.text+'">↓</button><button type="button" data-wexpand="weather" aria-label="放大查看部件" style="color:'+theme.text+'">⤢</button></div>';
+  h+='<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px"><p style="font-size:14px;font-weight:700;margin:0">天气 · '+esc(city)+'</p><button type="button" style="flex-shrink:0;font-size:14px;font-weight:500;text-decoration:underline;text-underline-offset:2px;color:'+theme.text+';padding:0;min-height:0" data-go="settings">管理城市 →</button></div>';
+  if(status==="pending")h+='<div style="margin-top:12px" aria-label="天气加载中"><div style="height:48px;width:144px;border-radius:10px;background:rgba(255,255,255,.35);margin-bottom:8px"></div><div style="height:16px;width:224px;border-radius:10px;background:rgba(255,255,255,.3);margin-bottom:8px"></div><div style="height:64px;border-radius:10px;background:rgba(255,255,255,.25)"></div></div>';
+  else if(status==="error"||status==="notfound")h+='<div style="margin-top:12px"><p class="font-display" style="font-size:24px;font-weight:700;margin:0">'+(status==="notfound"?"未找到该城市":"天气获取失败")+'</p><p style="font-size:14px;color:'+theme.sub+';margin:4px 0 0">'+(status==="notfound"?"换一个城市名试试，或在设置里删掉这个城市。":"接口暂时没有返回数据，点重试再拉一次。")+'</p>'+(status==="error"?'<button type="button" class="btn" style="background:#173d5e;color:#fff;margin-top:12px" id="wRetry">重试</button>':"")+'</div>';
+  else{
+    var todayD=w.days&&w.days.length?w.days[0]:null;
+    var aq=w.aqi!=null?aqiInfo(w.aqi):null;
+    h+='<div style="margin-top:4px;display:flex;align-items:flex-start;justify-content:space-between;gap:12px"><div><p class="font-display" style="font-size:64px;font-weight:700;line-height:1;margin:0">'+(w.temp!=null?Math.round(w.temp):"—")+'°</p><p style="margin:6px 0 0;display:flex;align-items:center;gap:6px;font-size:16px;font-weight:600">'+weatherIcon(code,isDay,22)+weatherLabel(code)+(isDay?"":" · 夜间")+'</p><p style="font-size:14px;color:'+theme.sub+';margin:2px 0 0">体感 '+(w.feelsLike!=null?Math.round(w.feelsLike)+"°":"—")+(todayD?' · 最高 '+Math.round(todayD.max)+'° / 最低 '+Math.round(todayD.min)+'°':"")+'</p></div><div style="flex-shrink:0;padding-top:8px;opacity:.9" class="wx-big-icon">'+weatherIcon(code,isDay,64)+'</div></div>';
+    h+='<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px"><div style="'+panel+'"><p style="font-size:11px;color:'+theme.sub+';margin:0">湿度</p><p style="font-size:16px;font-weight:700;margin:2px 0 0">'+(w.humidity!=null?Math.round(w.humidity)+"%":"暂无数据")+'</p></div><div style="'+panel+'"><p style="font-size:11px;color:'+theme.sub+';margin:0">风</p><p style="font-size:16px;font-weight:700;margin:2px 0 0">'+(w.windDir!=null&&w.windSpeed!=null?windDirLabel(w.windDir)+'风 '+beaufort(w.windSpeed)+' 级':"暂无数据")+'</p></div><div style="'+panel+'"><p style="font-size:11px;color:'+theme.sub+';margin:0">空气质量</p><p style="font-size:16px;font-weight:700;margin:2px 0 0;display:flex;flex-wrap:wrap;align-items:center;gap:6px">'+(aq?'<span style="display:inline-block;width:16px;height:16px;border-radius:50%;border:3px solid '+aq.color+'" aria-hidden="true"></span>'+aq.label+' <span style="font-size:12px;font-weight:500;color:'+theme.sub+'">AQI '+Math.round(w.aqi)+'</span>':"暂无数据")+'</p></div></div>';
+    h+='<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><div style="'+panel+';width:104px;flex-shrink:0;display:flex;flex-direction:column;justify-content:center"><p style="font-size:11px;color:'+theme.sub+';margin:0">今日降雨概率</p><p class="font-display" style="font-size:24px;font-weight:700;margin:2px 0 0">'+(w.precipProb!=null?Math.round(w.precipProb)+"%":"—")+'</p></div><div style="'+panel+';flex:1;min-width:200px"><p style="font-size:11px;color:'+theme.sub+';margin:0 0 4px">小时预报（时段 · 天气 · 温度 · 降雨概率）</p>'+(w.hourly&&w.hourly.length?'<div style="display:flex;justify-content:space-between;gap:4px">'+w.hourly.map(function(hh){return '<div style="display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0"><span style="font-size:11px;color:'+theme.sub+'">'+hh.time+'</span>'+weatherIcon(hh.code,true,17)+'<span style="font-size:13px;font-weight:700">'+Math.round(hh.temp)+'°</span><span style="font-size:10px;color:'+theme.sub+'">'+(hh.pop!=null?Math.round(hh.pop)+"%":"—")+'</span></div>';}).join("")+'</div>':'<p style="font-size:14px;color:'+theme.sub+';margin:0">暂无小时数据</p>')+'</div></div>';
+    if(w.days&&w.days.length)h+='<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:8px">'+w.days.map(function(d){return '<span style="display:inline-flex;align-items:center;gap:4px;border-radius:8px;padding:2px 6px;font-size:11px;background:'+theme.panel+';color:'+theme.sub+'">'+d.date.slice(5)+' '+weatherIcon(d.code,true,12)+' '+weatherLabel(d.code)+' '+Math.round(d.min)+'~'+Math.round(d.max)+'°</span>';}).join("")+'</div>';
+  }
+  h+='<div style="display:flex;gap:4px;border-radius:999px;padding:4px;margin-top:12px;background:'+theme.panel+'" role="tablist" aria-label="切换天气城市">'+cities.map(function(c,i){return '<button type="button" role="tab" aria-selected="'+(i===idx)+'" data-wcity="'+i+'" style="flex:1;border-radius:999px;padding:6px 12px;font-size:14px;min-height:0;'+(i===idx?'background:#ffffff;color:#173d5e;font-weight:700;box-shadow:0 2px 8px rgba(20,40,70,0.25)':'color:'+theme.sub)+'">'+esc(c)+'</button>';}).join("")+'</div>';
+  h+='<p style="font-size:11px;color:'+theme.sub+';margin:6px 0 0">数据来自 Open-Meteo 实时接口（含空气质量）· 卡片颜色与天气动效随状况和昼夜变化</p>';
+  return h+"</div></div>";
+}
+/* ===== 总览 ===== */
+function widgetBody(id){
+  var today=shanghaiToday(),week=termWeek(today),tc=coursesOn(today);
+  if(id==="clock"){var now=new Date();return '<p class="font-display" style="font-size:44px;font-weight:700;line-height:1;margin:0">'+now.toLocaleTimeString("zh-CN",{hour:"2-digit",minute:"2-digit",hour12:false,timeZone:"Asia/Shanghai"})+'</p><p style="font-size:14px;color:var(--dim);margin:8px 0 0">'+today+' · 周'+WEEKDAY_CN[weekdayOf(today)]+' · 第 '+week+' 周</p><p style="font-size:14px;margin:4px 0 0">今天 '+tc.length+' 门课（共 '+tc.reduce(function(s,c){return s+(c.end-c.start+1);},0)+' 节）'+(tc.length?"："+tc.map(function(c){return c.name;}).join("、"):"，无课")+'</p><button type="button" class="btn btn-white" style="background:#0099ff;margin-top:12px" data-go="schedule">看本周课表</button>';}
+  if(id==="weather"){return weatherCardHTML(false);}
+  if(id==="focus"){var h='<p style="font-size:14px;font-weight:700;margin:0 0 8px">今日三件事</p>';for(var i=0;i<3;i++)h+='<input class="field focus-in" data-fi="'+i+'" style="margin-bottom:6px" placeholder="第 '+(i+1)+' 件…" value="'+esc(state.settings.focus[i]||"")+'" aria-label="今日第 '+(i+1)+' 件事">';return h+'<p class="small" style="margin:0">在本页填写，切换板块后仍保留（公开静态版不跨刷新保存）。</p>';}
+  if(id==="countdown"){var h='<p style="font-size:14px;font-weight:700;margin:0 0 8px">倒计时墙</p><div style="display:grid;gap:6px">';COUNTDOWNS.forEach(function(c){var d=c.flexible?0:diffDays(today,c.date);h+='<div style="display:flex;justify-content:space-between;gap:8px;font-size:14px;align-items:baseline"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(c.title)+' <span class="small">'+(c.flexible?"自约":c.monthOnly?c.date.slice(0,7).replace("-"," 年 ")+" 月":c.date.slice(5))+'</span></span>'+(c.flexible?'<strong style="color:var(--dim);flex-shrink:0">12 月初（自约）</strong>':c.monthOnly?'<strong style="color:var(--dim);flex-shrink:0">日期待定</strong>':'<strong style="flex-shrink:0;'+(d<=7&&d>=0?"color:#e33f54":"")+'">'+(d>0?d+" 天":d===0?"今天":"已过")+'</strong>')+'</div>';});return h+'</div>';}
+  if(id==="next7"){var h='<p style="font-size:14px;font-weight:700;margin:0 0 8px">未来 7 天</p><div style="display:grid;gap:6px">';for(var i2=0;i2<7;i2++){var dt=addDays(today,i2),cs=coursesOn(dt),ts=state.tasks.filter(function(t){return t.due&&t.due.slice(0,10)===dt;});h+='<div style="display:flex;gap:8px;font-size:14px"><span style="width:86px;flex-shrink:0;font-weight:500;'+(dt===today?"color:#e33f54":"color:var(--dim)")+'">'+dt.slice(5)+' 周'+WEEKDAY_CN[weekdayOf(dt)]+'</span><span style="min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+(cs.length?cs.map(function(c){return c.name;}).join("、"):"无课")+(ts.length?" · DDL："+ts.map(function(t){return t.title;}).join("、"):"")+'</span></div>';}return h+'</div>';}
+  if(id==="pressure"){var ps=[];for(var j=0;j<14;j++){var d2=addDays(today,j),cc=coursesOn(d2).length,tk=state.tasks.filter(function(t){return !t.done&&t.due&&t.due.slice(0,10)===d2;}).length;ps.push({date:d2,score:cc+tk*2,cc:cc,tk:tk});}var mx=Math.max.apply(null,[1].concat(ps.map(function(p){return p.score;})));var hot=ps.reduce(function(a,b){return b.score>a.score?b:a;},ps[0]);var h2='<p style="font-size:14px;font-weight:700;margin:0 0 8px">高压周雷达（未来 14 天）</p><div class="pressure-bars" aria-hidden="true">'+ps.map(function(p){return '<div style="height:'+Math.max(8,p.score/mx*100)+'%;background:'+(p.score>=6?"#e33f54":p.score>=4?"#f59e0b":"#6fb4bc")+'" title="'+p.date+' 课 '+p.cc+' · DDL '+p.tk+'"></div>';}).join("")+'</div>';return h2+'<p class="small" style="margin:8px 0 0">最忙：'+hot.date+'（'+hot.cc+' 门课 · '+hot.tk+' 个 DDL）。高度 = 课程数 + DDL×2。</p>';}
+  if(id==="checkin"){var set=new Set(state.checkins.map(function(c){return c.date+"|"+c.habit;}));var h3='<p style="font-size:14px;font-weight:700;margin:0 0 8px">今日打卡状态</p><div class="grid grid2" style="gap:6px">';HABITS.forEach(function(hb){var done=set.has(today+"|"+hb);h3+='<div style="border-radius:12px;padding:8px 12px;font-size:14px;'+(done?"background:#f42002;color:#fff;font-weight:600":"background:rgba(0,0,0,.04)")+'">'+esc(hb)+' <span style="float:right">'+(done?"✓":"连续 "+streakOf(hb)+" 天")+'</span></div>';});return h3+'</div><button type="button" class="btn btn-white" style="background:#f42002;margin-top:12px" data-go="checkin">去打卡</button>';}
+  if(id==="review"){var open=state.tasks.filter(function(t){return !t.done;}).length;return '<p style="font-size:14px;font-weight:700;margin:0 0 8px">本周复盘</p><textarea id="reviewIn" class="field" rows="4" style="resize:none;line-height:1.6" placeholder="这周推进了什么、卡在哪里、下周第一件事是什么…">'+esc(state.settings.review)+'</textarea><p class="small" style="margin:4px 0 0">在本页填写，切换板块后仍保留。未完成待办 '+open+' 件。</p>';}
+  if(id==="quick"){var picks=[SITE_GROUPS[0].sites[2],SITE_GROUPS[1].sites[1],SITE_GROUPS[3].sites[3],SITE_GROUPS[5].sites[0],SITE_GROUPS[6].sites[9],SITE_GROUPS[4].sites[6]];var h4='<p style="font-size:14px;font-weight:700;margin:0 0 8px">快速入口</p><div style="display:flex;flex-wrap:wrap;gap:6px">'+picks.map(function(s){return '<a class="chip" style="text-decoration:none" href="'+esc(s.url)+'" target="_blank" rel="noreferrer">'+esc(s.name)+'</a>';}).join("")+'<button type="button" class="btn btn-white" style="background:var(--accent)" data-go="tools">全部站点在各分区页 →</button></div>';return h4;}
+  return "";
+}
+function overviewHTML(){
+  var h=sectionTitle("总览","极光玻璃基调 · 卡片可排序、点 ⤢ 原位放大查看","#898cc7")+remindersHTML(false);
+  h+='<div class="grid grid2 grid3" id="widgetGrid">';
+  state.layout.forEach(function(id,idx){if(id==="weather"){h+='<div class="wx-span">'+weatherCardHTML(true)+'</div>';return;}var wide=(id==="next7"||id==="pressure"||id==="quick");h+='<div class="'+(wide?"":"")+'">'+glassOpen(id==="checkin"?"#f42002":"#898cc7","card-pad")+'<div class="widget-tools"><button type="button" data-wmove="-1" data-wid="'+id+'" aria-label="上移部件">↑</button><button type="button" data-wmove="1" data-wid="'+id+'" aria-label="下移部件">↓</button><button type="button" data-wexpand="'+id+'" aria-label="放大查看部件">⤢</button></div><div style="padding-right:88px" class="hidden"></div>'+widgetBody(id)+'</div></div>';});
+  return h+"</div>";
+}
+/* ===== 课表 ===== */
+function scheduleHTML(){
+  var today=shanghaiToday(),week=state.schedWeek,monday=addDays(TERM_START,(week-1)*7);
+  var wc=COURSES.filter(function(c){return c.weekSet.indexOf(week)>-1;});
+  var h=sectionTitle("课表","2026-2027 学年第一学期 · 当前第 "+termWeek(today)+" 周 · 数据源自教务系统","#0099ff");
+  h+='<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px"><button type="button" class="btn btn-outline" id="wkPrev">← 上一周</button><span style="font-size:14px;font-weight:600">第 '+week+' 周（'+monday.slice(5)+' 起）</span><button type="button" class="btn btn-outline" id="wkNext">下一周 →</button><button type="button" class="btn btn-white" style="background:#0099ff" id="wkNow">回到本周</button></div>';
+  h+='<div class="glass sched-wrap" style="--spot:#0099ff"><div class="sched-grid">';
+  for(var d=1;d<=7;d++){var date=addDays(monday,d-1),list=wc.filter(function(c){return c.day===d;}).sort(function(a,b){return a.start-b.start;}),isT=date===today;h+='<div style="border-radius:12px;padding:8px;'+(isT?"background:rgba(0,153,255,.1);box-shadow:inset 0 0 0 1px #0099ff":"background:rgba(0,0,0,.03)")+'"><p style="text-align:center;font-size:14px;font-weight:600;margin:0 0 8px">周'+WEEKDAY_CN[d%7]+' <span class="small">'+date.slice(5)+'</span>'+(isT?' <span style="background:#e33f54;color:#fff;border-radius:999px;padding:1px 6px;font-size:10px">今天</span>':"")+'</p>';if(!list.length)h+='<p style="text-align:center;font-size:12px;color:var(--dim);padding:12px 0">无课</p>';list.forEach(function(c){h+='<div class="course-box"><p style="font-weight:600;margin:0;line-height:1.4">'+esc(c.name)+'</p><p class="small" style="margin:2px 0 0">'+c.start+'-'+c.end+' 节 · '+(PERIOD_TIMES[c.start]||"")+'</p><p class="small" style="margin:0">'+esc(c.room)+'</p><p class="small" style="margin:0">'+esc(teacherForWeek(c.teacher,week))+'</p></div>';});h+='</div>';}
+  h+='</div></div>';
+  h+='<div style="margin-top:16px"><p style="font-size:14px;font-weight:600;margin:0 0 8px">按天查看（手机）</p><div class="wtabs no-scrollbar" id="dayTabs">'+[1,2,3,4,5,6,7].map(function(dd){return '<button type="button" data-day="'+dd+'" class="'+(state.schedDay===dd?"on":"")+'">周'+WEEKDAY_CN[dd%7]+(dd===dow17(today)&&week===termWeek(today)?" ·今":"")+'</button>';}).join("")+'</div>';
+  var dc=wc.filter(function(c){return c.day===state.schedDay;}).sort(function(a,b){return a.start-b.start;});
+  if(!dc.length)h+='<div class="glass card-pad" style="--spot:#0099ff;text-align:center;font-size:14px;color:var(--dim)">这天没有课</div>';
+  else{h+='<div style="display:grid;gap:8px">';dc.forEach(function(c){h+='<div class="glass card-pad" style="--spot:#0099ff"><div style="display:flex;justify-content:space-between;gap:8px"><p style="font-weight:600;margin:0">'+esc(c.name)+'</p><span style="flex-shrink:0;border-radius:999px;background:rgba(227,63,84,.1);color:#e33f54;padding:2px 8px;font-size:12px;font-weight:500">'+c.credits+' 学分</span></div><p style="font-size:14px;color:var(--dim);margin:4px 0 0">第 '+c.start+'–'+c.end+' 节 · '+(PERIOD_TIMES[c.start]||"")+'–'+((PERIOD_TIMES[c.end]||"").split("–")[1]||"")+'</p><p style="font-size:14px;color:var(--dim);margin:0">'+esc(c.room)+' · '+esc(teacherForWeek(c.teacher,week))+'</p><p class="small" style="margin:0">周次：'+esc(c.weeks)+'</p></div>';});h+='</div>';}
+  h+='</div><p style="font-size:14px;color:var(--dim);margin-top:12px">未安排节次：'+esc(UNSCHEDULED.name)+'（'+esc(UNSCHEDULED.weeks)+'，'+esc(UNSCHEDULED.teacher)+'，'+UNSCHEDULED.credits+' 学分，'+esc(UNSCHEDULED.note)+'）。外语晨读 08:00–08:40 与第 5–6 节全周无课。</p>';
+  return h;
+}
+/* ===== 待办 ===== */
+var P_COLORS=["#e33f54","#f59e0b","#6fb4bc"],P_NAMES=["高","中","低"];
+function tasksHTML(){
+  var today=shanghaiToday();
+  var groups={"已逾期":[],"今天":[],"本周":[],"本月":[],"以后":[],"无日期":[],"已完成":[]};
+  var we=addDays(today,7-((weekdayOf(today)+6)%7)-1),me=today.slice(0,7)+"-31";
+  state.tasks.forEach(function(t){if(t.done){groups["已完成"].push(t);return;}if(!t.due){groups["无日期"].push(t);return;}var d=t.due.slice(0,10);if(d<today)groups["已逾期"].push(t);else if(d===today)groups["今天"].push(t);else if(d<=we)groups["本周"].push(t);else if(d<=me)groups["本月"].push(t);else groups["以后"].push(t);});
+  var h=sectionTitle("待办 DDL","点圆点切换优先级 · 点圆圈勾完成 · 逾期自动标红","#898cc7");
+  h+='<div class="glass card-pad" style="--spot:#898cc7;margin-bottom:20px"><div style="display:flex;flex-direction:column;gap:8px" id="taskForm"><input id="ntTitle" class="field" placeholder="新增待办，如：读书会逐字稿整理" aria-label="新待办内容"><div style="display:flex;gap:8px;flex-wrap:wrap"><input id="ntDue" type="datetime-local" class="field" style="width:auto;flex:1;min-width:180px" aria-label="截止时间"><select id="ntPrio" class="field" style="width:auto" aria-label="优先级"><option value="0">高优先级</option><option value="1" selected>中优先级</option><option value="2">低优先级</option></select><button type="button" class="btn btn-white" style="background:#898cc7" id="ntAdd">添加</button></div><p id="ntErr" class="hidden" style="color:#e33f54;font-size:14px;margin:0"></p></div></div>';
+  h+='<div class="glass card-pad" style="--spot:#d63996;margin-bottom:20px"><p style="font-size:14px;font-weight:700;margin:0 0 8px">固定日程（每日 / 每周）</p><div class="grid grid2" style="gap:6px;font-size:14px"><p style="border-radius:12px;background:rgba(0,0,0,.03);padding:8px 12px;margin:0">每日 · 外刊阅读 <a href="http://pick-read.vip" target="_blank" rel="noreferrer" style="font-weight:600;color:#d63996" aria-label="在浏览器打开外刊阅读平台 PICK·READ">去 PICK·READ 读 ↗</a></p><p style="border-radius:12px;background:rgba(0,0,0,.03);padding:8px 12px;margin:0">每日 · 英语单词打卡（打卡页记「英语单词」）</p><p style="border-radius:12px;background:rgba(0,0,0,.03);padding:8px 12px;margin:0">每日 · 多邻国学习打卡 <a href="https://www.duolingo.cn/learn" target="_blank" rel="noreferrer" style="font-weight:600;color:#58a700" aria-label="在浏览器打开多邻国">打开多邻国 ↗</a></p><p style="border-radius:12px;background:rgba(0,0,0,.03);padding:8px 12px;margin:0">每日 · 晨读与英语口语练习（打卡页记「晨读」「英语口语」）</p></div></div>';
+  h+='<div style="display:grid;gap:20px" id="taskCols"><div>';
+  Object.keys(groups).forEach(function(name){var list=groups[name];if(!list.length)return;h+='<div style="margin-bottom:20px"><h3 style="font-size:14px;margin:0 0 8px;'+(name==="已逾期"?"color:#e33f54":"color:var(--dim)")+'">'+name+' · '+list.length+'</h3><div style="display:grid;gap:8px">';list.forEach(function(t){var od=!t.done&&t.due&&t.due.slice(0,10)<today;h+='<div class="glass task-row" style="--spot:'+(P_COLORS[t.priority]||"#898cc7")+'"><button type="button" class="pdot" style="background:'+(P_COLORS[t.priority]||"#999")+'" data-task-prio="'+t.id+'" aria-label="切换优先级" title="优先级：'+P_NAMES[t.priority]+'（点击切换）"></button><button type="button" class="done-btn'+(t.done?" on":"")+'" data-task-done="'+t.id+'" aria-label="完成状态切换">'+(t.done?"✓":"")+'</button><div style="flex:1;min-width:0"><p style="margin:0;font-size:14px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;'+(t.done?"color:var(--dim);text-decoration:line-through":"")+'">'+esc(t.title)+'</p>'+(t.due?'<p style="margin:0;font-size:12px;'+(od?"color:#e33f54;font-weight:600":"color:var(--dim)")+'">'+(od?"已逾期 · ":"")+'截止 '+esc(t.due.replace("T"," "))+'</p>':'<p class="small" style="margin:0">无日期</p>')+'</div><button type="button" data-task-del="'+t.id+'" aria-label="删除待办" style="padding:0 8px;color:var(--dim)">✕</button></div>';});h+='</div></div>';});
+  if(!state.tasks.length)h+='<p style="font-size:14px;color:var(--dim)">暂无待办。</p>';
+  h+='</div>';
+  /* 月历 */
+  var cm=state.calMonth,parts=cm.split("-").map(Number),first=new Date(parts[0],parts[1]-1,1),off=(first.getDay()+6)%7,start=addDays(todayStr(first),-off);
+  var dueMap={};state.tasks.forEach(function(t){if(!t.due)return;var d=t.due.slice(0,10);(dueMap[d]=dueMap[d]||[]).push(t);});
+  h+='<div class="glass card-pad" style="--spot:#898cc7;height:fit-content"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><button type="button" id="calPrev" aria-label="上个月" style="padding:0 8px">←</button><p style="font-size:14px;font-weight:700;margin:0">'+cm.replace("-"," 年 ")+' 月</p><button type="button" id="calNext" aria-label="下个月" style="padding:0 8px">→</button></div><div class="cal">'+["一","二","三","四","五","六","日"].map(function(d){return '<span style="padding:4px 0;color:var(--dim)">'+d+'</span>';}).join("");
+  for(var i=0;i<42;i++){var dd=addDays(start,i),inM=dd.slice(0,7)===cm,items=dueMap[dd]||[];h+='<div class="d '+(dd===today?"today":"")+'" style="'+(inM?"":"opacity:.35")+'" title="'+esc(items.map(function(t){return t.title;}).join("；"))+'"><div>'+ +dd.slice(8)+'</div><div style="display:flex;justify-content:center;gap:2px;margin-top:2px">'+items.slice(0,3).map(function(t){return '<span style="width:6px;height:6px;border-radius:50%;background:'+(dd===today?"#fff":(P_COLORS[t.priority]||"#999"))+'"></span>';}).join("")+'</div></div>';}
+  h+='</div><p class="small" style="margin:8px 0 0">圆点颜色 = 优先级（红高 / 黄中 / 青低），悬停日期看当天任务。桌面宽屏下月历在右侧，手机在列表下方。</p></div></div>';
+  return h;
+}
+</script>
+<script>
+"use strict";
+var CD_GRADIENTS=[
+"linear-gradient(150deg, rgba(2,159,220,0.32), rgba(2,2,10,0.12))",
+"linear-gradient(150deg, rgba(252,115,64,0.32), rgba(2,2,10,0.12))",
+"linear-gradient(150deg, rgba(214,57,150,0.30), rgba(2,2,10,0.12))",
+"linear-gradient(150deg, rgba(99,240,128,0.24), rgba(2,2,10,0.12))",
+"linear-gradient(150deg, rgba(137,140,199,0.32), rgba(2,2,10,0.12))"];
+function countdownCards(zone,dark){
+  var today=shanghaiToday();var list=COUNTDOWNS.filter(function(c){return !zone||c.zone===zone;});
+  var h='<div class="grid grid2" style="gap:10px;margin-bottom:20px">';
+  list.forEach(function(c,i){var d=c.flexible?0:diffDays(today,c.date);
+  h+='<div class="spot-host anim-grad" style="--spot:#029fdc;border:1px solid rgba(2,159,220,.3);border-radius:16px;padding:16px;background:'+CD_GRADIENTS[i%CD_GRADIENTS.length]+'"><p style="font-size:14px;font-weight:600;margin:0">'+esc(c.title)+'</p><p class="dim" style="font-size:12px;margin:2px 0 0">'+(c.flexible?esc(c.note):esc(c.date)+' · '+esc(c.note))+'</p><p class="font-display" style="font-size:30px;font-weight:700;color:#fc7340;margin:4px 0 0">'+(c.flexible?"12 月初（自约）":c.monthOnly?c.date.slice(0,7).replace("-"," 年 ")+" 月 · 待定":d>0?d+" 天":d===0?"就是今天":"已结束")+'</p></div>';});
+  return h+"</div>";
+}
+var CONTEST_GRADS=[
+"linear-gradient(135deg, rgba(2,159,220,0.16), rgba(255,255,255,0.04))",
+"linear-gradient(135deg, rgba(252,115,64,0.16), rgba(255,255,255,0.04))",
+"linear-gradient(135deg, rgba(214,57,150,0.15), rgba(255,255,255,0.04))",
+"linear-gradient(135deg, rgba(99,240,128,0.13), rgba(255,255,255,0.04))"];
+function contestHTML(){
+  var h='<div class="contest-card" style="padding:20px"><div style="margin-bottom:16px"><h2 class="font-display" style="font-size:24px;margin:0;color:#7fd4ff">竞赛</h2><p class="dim" style="font-size:14px;margin:4px 0 0">午夜黑 + 电蓝 + 橙 · 2026 全国大学生智能审计技能竞赛总决赛备战区</p></div>'+countdownCards("contest",true);
+  SITE_GROUPS.filter(function(g){return g.group==="竞赛";}).forEach(function(g){h+='<h3 style="font-size:14px;color:#fc7340;margin:0 0 8px">'+esc(g.group)+'</h3><div class="site-grid">';g.sites.forEach(function(s,i){h+='<a href="'+esc(s.url)+'" target="_blank" rel="noreferrer" class="spot-host anim-grad lift-hover site-cell" style="--spot:#029fdc;border:1px solid rgba(2,159,220,.4);border-radius:12px;background:'+CONTEST_GRADS[i%CONTEST_GRADS.length]+';text-decoration:none" aria-label="在浏览器打开'+esc(s.name)+'"><span class="nm" style="color:#eaf6ff">'+esc(s.name)+'</span><span class="ext" style="color:#fc7340" aria-hidden="true">↗</span></a>';});h+='</div>';});
+  return h+"</div>";
+}
+function certHTML(){
+  var today=shanghaiToday();
+  var extra='<div class="grid grid2" style="gap:10px;margin-bottom:20px">';
+  COUNTDOWNS.filter(function(c){return c.zone==="cert";}).forEach(function(c,i){var d=c.flexible?0:diffDays(today,c.date);
+    extra+='<div class="spot-host anim-grad" style="--spot:#ff74cc;border-radius:16px;padding:16px;color:#fff;background:'+(i%2===0?"linear-gradient(135deg,#00318d,#0057c8 55%,#00a8c8)":"linear-gradient(135deg,#312e81,#7c3aed 55%,#ff74cc)")+'"><p style="font-size:14px;font-weight:600;margin:0">'+esc(c.title)+'</p><p style="font-size:12px;color:rgba(255,255,255,.75);margin:2px 0 0">'+esc(c.note)+'</p>'+(c.flexible?'<p class="font-display" style="font-size:22px;font-weight:700;color:#ff74cc;margin:4px 0 0">12 月初（自约）</p>':c.monthOnly?'<p class="font-display" style="font-size:22px;font-weight:700;color:#ff74cc;margin:4px 0 0">'+c.date.slice(0,7).replace("-"," 年 ")+' 月 · 待官方公告</p>':'<p class="font-display" style="font-size:30px;font-weight:700;color:#ff74cc;margin:4px 0 0">还有 '+Math.max(0,d)+' 天</p>')+'</div>';});
+  extra+='<div style="border:1px solid rgba(0,49,141,.25);border-radius:16px;padding:16px;font-size:14px;line-height:1.7;background:linear-gradient(135deg, rgba(0,49,141,0.10), rgba(255,116,204,0.08))"><p style="font-weight:600;color:#00318d;margin:0">双证备考口径</p><p style="color:var(--dim);margin:4px 0 0">初级会计 2027 年 5 月 + 初级审计师 2027 年 9 月（主攻）；学习计划 9 月 5 日已启动，审计部分计划 12 月中完成。核心资料在桌面「审计资料」文件夹。</p></div></div>';
+  return zoneLinks("考证","深蓝 + 粉 · 新增英语四级（2026-12-12）、PCMA 初级（2026-12-19）、CISA（12 月初自约）；初级会计 2027 年 5 月，初级审计师 2027 年 9 月；八大实习计划 2026-12-20 结课","#00318d",["网课考证"],extra);
+}
+function studyHTML(){return zoneLinks("学业平台","天蓝 + 云白 + 琥珀红 · 校内系统与学习平台","#0099ff",["学业校内"],remindersHTML(false));}
+function intlHTML(){return zoneLinks("国际","天蓝 + 热粉 · 外刊阅读、英语学习与国际课程（每日外刊阅读持续进行）","#0099ce",["国际英语"],"");}
+function toolsHTML(){return zoneLinks("工具","宝石蓝 + 海蓝 + 霓虹绿 · AI 工具与科研工具","#0042ac",["AI 工具","科研工具","常用办公","AI 作品"],"");}
+function lifeHTML(){return zoneLinks("生活入口","常用办公与生活电商 · 点击直接在浏览器打开","#fc7340",["生活电商"],"");}
+/* 快递：只保留各平台官方查询入口（点击跳转官网查运单），不含任何运单登记数据 */
+function expressHTML(){
+  var h=sectionTitle("快递","官方查询入口直达各平台 · 点开后在官网输入运单号查询","#f59e0b");
+  h+='<div class="site-grid">'+EXPRESS_PLATFORMS.map(function(p,i){return '<a href="'+esc(p.url)+'" target="_blank" rel="noreferrer" class="glass anim-grad lift-hover site-cell" style="--spot:#f59e0b;background:'+cardGradient(i)+';text-decoration:none" aria-label="在浏览器打开'+esc(p.name)+'官方查询入口"><span class="nm">'+esc(p.name)+'<span style="display:block;font-size:11px;font-weight:400;color:var(--dim)">客服 '+esc(p.hotline)+'</span></span><span class="ext" style="color:#f59e0b" aria-hidden="true">↗</span></a>';}).join("")+'</div>';
+  h+='<p style="font-size:12px;color:var(--dim);margin-top:12px">各快递平台没有开放可直连的查询接口，物流状态请在平台官网输入运单号查询；公开版不登记、不保存任何运单信息。</p>';
+  return h;
+}
+function renderMarkdown(md){
+  function bold(t){return esc(t).replace(/\*\*([^*]+)\*\*/g,"<strong>$1</strong>");}
+  return md.split("\n").map(function(line){var l=line.replace(/\s+$/,"");if(l.indexOf("### ")===0)return '<h4 style="margin:12px 0 4px;font-size:16px">'+bold(l.slice(4))+'</h4>';if(l.indexOf("## ")===0)return '<h3 style="margin:16px 0 4px;font-size:18px">'+bold(l.slice(3))+'</h3>';if(l.indexOf("# ")===0)return '<h2 style="margin:16px 0 4px;font-size:20px">'+bold(l.slice(2))+'</h2>';if(l.indexOf("- ")===0||l.indexOf("* ")===0)return '<p style="padding-left:16px;font-size:14px;line-height:1.7;margin:2px 0">• '+bold(l.slice(2))+'</p>';if(/^\d+\.\s/.test(l))return '<p style="padding-left:16px;font-size:14px;line-height:1.7;margin:2px 0">'+bold(l)+'</p>';if(l.indexOf("> ")===0)return '<blockquote style="border-left:4px solid var(--border);padding-left:12px;font-size:14px;font-style:italic;color:#5c6f63;margin:6px 0">'+bold(l.slice(2))+'</blockquote>';if(l==="")return '<div style="height:8px"></div>';return '<p style="font-size:14px;line-height:1.7;margin:2px 0">'+bold(l)+'</p>';}).join("");
+}
+function notesHTML(){
+  var allTags=[];state.notes.forEach(function(n){n.tags.split(/[,，、\s]+/).filter(Boolean).forEach(function(t){if(allTags.indexOf(t)===-1)allTags.push(t);});});
+  var filtered=state.tagFilter?state.notes.filter(function(n){return n.tags.indexOf(state.tagFilter)>-1;}):state.notes;
+  var sel=state.notes.find(function(n){return n.id===state.noteSel;});
+  var h=sectionTitle("速记","奶油墨绿杂志风 · Markdown 编辑/预览 · 本页会话内保留","#2f4f3e");
+  h+='<div style="display:grid;gap:16px" id="notesGrid"><div><button type="button" class="btn" style="background:#2f4f3e;color:#f7f1de;width:100%" id="noteNew">＋ 新建速记</button>';
+  if(allTags.length)h+='<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px"><button type="button" class="tagbtn'+(state.tagFilter===""?" on":"")+'" data-tag="">全部标签</button>'+allTags.map(function(t){return '<button type="button" class="tagbtn'+(state.tagFilter===t?" on":"")+'" data-tag="'+esc(t)+'">#'+esc(t)+'</button>';}).join("")+'</div>';
+  h+='<div style="display:grid;gap:8px;margin-top:10px">';
+  filtered.forEach(function(n){h+='<button type="button" class="note-item'+(sel&&sel.id===n.id?" on":"")+'" data-note-open="'+n.id+'"><span style="display:block;font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(n.title||"无标题")+'</span><span style="display:block;font-size:12px;color:var(--dim);margin-top:2px">'+esc((n.content||"").slice(0,80)||"（空）")+'</span><span style="display:block;font-size:11px;color:var(--dim);margin-top:4px">'+new Date(n.updatedAt).toLocaleString("zh-CN")+(n.tags?" · "+esc(n.tags):"")+'</span></button>';});
+  if(!filtered.length)h+='<p style="font-size:14px;color:var(--dim)">还没有速记，点上方新建。</p>';
+  h+='</div></div><div class="cream-panel"><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px"><input id="noteTitle" class="field" style="flex:1;min-width:160px;background:rgba(255,255,255,.7);border-color:rgba(47,79,62,.3);font-weight:700;font-size:18px" placeholder="标题" value="'+esc(sel?sel.title:"")+'" aria-label="速记标题"><div style="display:flex;border:1px solid rgba(47,79,62,.3);border-radius:999px;background:rgba(255,255,255,.6);padding:2px"><button type="button" class="btn" style="border-radius:999px;'+(state.noteMode==="edit"?"background:#2f4f3e;color:#fff":"")+'" data-notemode="edit">编辑</button><button type="button" class="btn" style="border-radius:999px;'+(state.noteMode==="preview"?"background:#2f4f3e;color:#fff":"")+'" data-notemode="preview">预览</button></div></div><input id="noteTags" class="field" style="background:rgba(255,255,255,.7);border-color:rgba(47,79,62,.3);margin-bottom:8px" placeholder="标签，逗号分隔，如：读书会, 逐字稿" value="'+esc(sel?sel.tags:"")+'" aria-label="标签">';
+  if(state.noteMode==="edit")h+='<textarea id="noteContent" class="field" style="height:46vh;background:rgba(255,255,255,.8);border-color:rgba(47,79,62,.3);font-family:ui-monospace,monospace;line-height:1.7" placeholder="用 Markdown 写点什么…">'+esc(sel?sel.content:"")+'</textarea>';
+  else h+='<div style="height:46vh;overflow-y:auto;border-radius:12px;background:rgba(255,255,255,.8);padding:16px">'+(sel&&sel.content?renderMarkdown(sel.content):'<p style="font-size:14px;color:#5c6f63">暂无内容</p>')+'</div>';
+  h+='<div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:12px;color:#5c6f63"><span id="noteSaved">在本页编辑即保留，切换板块不丢失（公开静态版不跨刷新保存）</span>'+(sel?'<button type="button" id="noteDel" style="border:1px solid rgba(179,64,42,.4);color:#b3402a;border-radius:999px;padding:4px 12px">删除这条</button>':"")+'</div></div></div>';
+  return h;
+}
+function checkinHTML(){
+  var today=shanghaiToday();var set=new Set(state.checkins.map(function(c){return c.date+"|"+c.habit;}));var last7=[];for(var i=0;i<7;i++)last7.push(addDays(today,i-6));
+  var h=sectionTitle("打卡","暖色运动风 · 点一下即打卡，统计实时同步","#f42002")+'<div class="grid grid2" style="gap:12px">';
+  HABITS.forEach(function(hb){var done=set.has(today+"|"+hb),st=streakOf(hb),wc=last7.filter(function(d){return set.has(d+"|"+hb);}).length;h+='<div class="habit-card"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px"><div><p class="font-display" style="font-size:24px;font-weight:700;margin:0">'+esc(hb)+'</p><p style="font-size:14px;color:rgba(255,255,255,.85);margin:4px 0 0">连续 '+st+' 天 · 近 7 天 '+wc+' 次</p></div><span style="background:#e3f000;color:#4a3200;border-radius:999px;padding:4px 12px;font-size:12px;font-weight:700;flex-shrink:0">'+(done?"今日已打卡":"今日未打")+'</span></div><div style="display:flex;gap:6px;margin-top:16px" aria-hidden="true">'+last7.map(function(d){var on=set.has(d+"|"+hb);return '<span style="flex:1;height:32px;display:flex;align-items:center;justify-content:center;border-radius:8px;font-size:11px;'+(on?"background:#fff;color:#f42002;font-weight:700":"background:rgba(255,255,255,.2);color:rgba(255,255,255,.8)")+'">'+WEEKDAY_CN[weekdayOf(d)]+'</span>';}).join("")+'</div><button type="button" data-habit="'+esc(hb)+'" data-done="'+(done?1:0)+'" style="margin-top:16px;width:100%;border-radius:999px;background:#fff;color:#f42002;font-weight:700;font-size:16px;padding:10px 0">'+(done?"✓ 已完成（点此撤销）":"打卡")+'</button></div>';});
+  return h+'</div><p style="font-size:14px;color:var(--dim);margin-top:12px">外刊阅读、英语单词与多邻国学习对应待办页的每日固定日程。打卡记录仅在本页会话内保留。</p>';
+}
+var ACCENTS=[{name:"极光青蓝（默认）",value:"#6fb4bc"},{name:"天蓝+琥珀红 · 学业",value:"#0099ff"},{name:"电蓝 · 竞赛",value:"#029fdc"},{name:"深蓝 · 考证",value:"#00318d"},{name:"热粉 · 国际",value:"#d63996"},{name:"宝石蓝 · 工具",value:"#0042ac"},{name:"橙红 · 运动",value:"#f42002"},{name:"欧亚绿 · 校园",value:"#4c956c"}];
+function settingsHTML(){
+  var cities=state.settings.cities;
+  var h=sectionTitle("设置","三轴主题：亮暗模式 × 分区配色预设 × 强调色","#6fb4bc")+'<div class="grid grid2" style="gap:16px">';
+  h+='<div class="glass card-pad" style="--spot:#898cc7"><h3 class="font-display" style="font-size:18px;margin:0 0 12px">外观</h3><p style="font-size:14px;font-weight:500;margin:0 0 6px">亮 / 暗模式</p><div style="display:flex;gap:6px;margin-bottom:16px">'+[["light","亮色"],["dark","暗色"],["system","跟随系统"]].map(function(m){return '<button type="button" class="modebtn'+(state.settings.mode===m[0]?" on":"")+'" data-mode-set="'+m[0]+'">'+m[1]+'</button>';}).join("")+'</div><p style="font-size:14px;font-weight:500;margin:0 0 6px">强调色（各分区保留自己的专属配色，此处只改全局点缀）</p><div style="display:flex;flex-wrap:wrap;gap:6px">'+ACCENTS.map(function(a){return '<button type="button" class="accentbtn'+(state.settings.accent===a.value?" on":"")+'" data-accent="'+a.value+'"><span style="width:12px;height:12px;border-radius:50%;background:'+a.value+'"></span>'+a.name+'</button>';}).join("")+'</div><p style="font-size:14px;color:var(--dim);line-height:1.7;margin:16px 0 0">分区配色一览：总览极光四色（#898CC7/#E4F6DA/#6FB4BC/#FFFODE）· 学业 #0099FF+#E33F54 · 竞赛 #02020A+#029FDC+#FC7340 · 考证 #00318D+#FF74CC · 国际 #0099CE+#D63996 · 工具 #0042AC+#00CCFF+#63F080 · 打卡 #F42002+#E3F000 · 校园区域欧亚 VI 浅绿 · 速记奶油墨绿。六组参考配色已全部分区落地。</p><button type="button" class="btn btn-outline" style="margin-top:12px" id="layoutReset">恢复总览默认布局</button></div>';
+  h+='<div class="glass card-pad" style="--spot:#6fb4bc"><h3 class="font-display" style="font-size:18px;margin:0 0 12px">天气城市</h3><div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">'+cities.map(function(c){return '<span style="display:inline-flex;align-items:center;gap:4px;border-radius:999px;background:rgba(111,180,188,.15);padding:6px 12px;font-size:14px">'+esc(c)+'<button type="button" data-city-del="'+esc(c)+'" aria-label="删除城市" style="padding:0 4px;min-height:0">✕</button></span>';}).join("")+'</div><div style="display:flex;gap:8px"><input id="cityIn" class="field" placeholder="输入城市名，如：广州" aria-label="添加城市"><button type="button" class="btn btn-white" style="background:#6fb4bc" id="cityAdd">添加</button></div><p class="small" style="margin:6px 0 0">天气数据来自 Open-Meteo（免密钥开放接口），默认西安、清远（总决赛举办地）。添加后总览天气自动刷新。</p><p id="cityMsg" style="font-size:14px;color:#4c956c;margin:8px 0 0"></p></div>';
+  h+='<div class="glass card-pad" style="--spot:#898cc7"><h3 class="font-display" style="font-size:18px;margin:0 0 12px">备份与恢复（本页会话）</h3><p style="font-size:14px;color:var(--dim);margin:0 0 12px">导出包含待办、速记、打卡、提醒与全部设置的 JSON 文件；导入将覆盖当前会话数据。公开静态版不设服务器数据库，刷新页面后恢复初始状态。</p><div style="display:flex;flex-wrap:wrap;gap:8px"><button type="button" class="btn btn-white" style="background:#898cc7" id="doExport">导出 JSON 备份</button><label class="btn btn-outline" style="cursor:pointer">导入 JSON 备份<input type="file" id="importFile" accept="application/json" class="hidden" aria-label="选择备份文件导入"></label></div><p id="bkMsg" style="font-size:14px;color:#4c956c;margin:8px 0 0"></p></div>';
+  h+='<div class="glass card-pad" style="--spot:#898cc7"><h3 class="font-display" style="font-size:18px;margin:0 0 12px">关于这个台子</h3><ul style="font-size:14px;line-height:1.7;color:var(--dim);margin:0;padding-left:18px"><li>课表数据：2026-2027 学年第一学期，自教务系统导出核对。</li><li>全部网址点击后直接在本地浏览器打开，工作台内不再内嵌网页。</li><li>快递板块：只列各平台官方查询入口，点击跳转官网查运单，不登记任何运单信息。</li><li>待办、速记、打卡、布局与主题在本页会话内可用，不跨刷新保存。</li></ul></div>';
+  return h+"</div>";
+}
+function renderSection(){
+  var s=state.section,html="";
+  if(s==="overview")html=overviewHTML();else if(s==="schedule")html=scheduleHTML();else if(s==="tasks")html=tasksHTML();else if(s==="contest")html=contestHTML();else if(s==="cert")html=certHTML();else if(s==="study")html=studyHTML();else if(s==="intl")html=intlHTML();else if(s==="tools")html=toolsHTML();else if(s==="life")html=lifeHTML();else if(s==="express")html=expressHTML();else if(s==="notes")html=notesHTML();else if(s==="checkin")html=checkinHTML();else if(s==="settings")html=settingsHTML();
+  $("sections").innerHTML='<div class="pop-in">'+html+"</div>";
+  bindCommon();bindSection();
+  if(window.innerWidth>=768)$("mobileHead").style.display="none";else $("mobileHead").style.display="";
+  updateCapsule();
+}
+function render(){renderNav();renderSection();}
+function renderNav(){
+  var side=$("sideNav");side.querySelectorAll("button").forEach(function(b){b.remove();});
+  NAV.forEach(function(n){var b=document.createElement("button");b.type="button";b.dataset.nav=n.id;b.setAttribute("aria-label","打开"+n.label);if(state.section===n.id)b.setAttribute("aria-current","page");b.innerHTML='<span class="dot" style="background:'+n.dot+'"></span>'+n.label;b.addEventListener("click",function(){goSection(n.id);});side.appendChild(b);});
+  var bn=$("bottomNav");bn.innerHTML="";NAV.forEach(function(n){var b=document.createElement("button");b.type="button";b.setAttribute("aria-label","打开"+n.label);if(state.section===n.id)b.setAttribute("aria-current","page");b.innerHTML='<span class="dot" style="background:'+n.dot+'"></span>'+n.label;b.addEventListener("click",function(){goSection(n.id);});bn.appendChild(b);});
+}
+function updateCapsule(){var side=$("sideNav");if(!side)return;var btn=side.querySelector('button[data-nav="'+state.section+'"]');var cap=$("sideCapsule");if(btn&&cap){cap.style.top=btn.offsetTop+"px";cap.style.height=btn.offsetHeight+"px";}}
+function goSection(id){state.section=id;render();window.scrollTo({top:0});}
+function bindCommon(){
+  var root=$("sections");
+  root.querySelectorAll("[data-go]").forEach(function(b){b.addEventListener("click",function(){goSection(b.getAttribute("data-go"));});});
+  /* 天气卡城市切换与重试（总览与放大弹窗共用） */
+  document.querySelectorAll("[data-wcity]").forEach(function(b){b.addEventListener("click",function(){state.weatherCity=+b.getAttribute("data-wcity");renderSection();});});
+  var wr=document.querySelector("#wRetry");if(wr)wr.addEventListener("click",function(){state.weatherData=null;renderSection();loadWeather(true);});
+  bindReminders(root);
+}
+function bindSection(){
+  var root=$("sections"),s=state.section;
+  if(s==="overview"){
+    root.querySelectorAll("[data-wmove]").forEach(function(b){b.addEventListener("click",function(){var id=b.getAttribute("data-wid"),dir=+b.getAttribute("data-wmove"),i=state.layout.indexOf(id),j=i+dir;if(j<0||j>=state.layout.length)return;var t=state.layout[i];state.layout[i]=state.layout[j];state.layout[j]=t;render();});});
+    root.querySelectorAll("[data-wexpand]").forEach(function(b){b.addEventListener("click",function(){var id=b.getAttribute("data-wexpand");$("modalRoot").innerHTML='<div class="modal-bg" role="dialog" aria-label="部件详情"><div class="pop-in" style="width:100%;max-width:640px"><div class="glass card-pad" style="--spot:#898cc7;max-height:85vh;overflow-y:auto"><button type="button" class="btn btn-outline" style="float:right" id="modalClose">关闭 ✕</button>'+widgetBody(id)+'</div></div></div>';$("modalClose").addEventListener("click",function(){$("modalRoot").innerHTML="";});$("modalRoot").firstChild.addEventListener("click",function(e){if(e.target===this)$("modalRoot").innerHTML="";});bindCommon();});});
+    root.querySelectorAll(".focus-in").forEach(function(inp){inp.addEventListener("change",function(){state.settings.focus[+inp.getAttribute("data-fi")]=inp.value;});});
+    var ri=root.querySelector("#reviewIn");if(ri)ri.addEventListener("change",function(){state.settings.review=ri.value;});
+    setTimeout(function(){var c=root.querySelector("#widgetGrid");if(c&&window.innerWidth>=1024){/* keep grid */}},0);
+  }
+  if(s==="schedule"){
+    var p=$("wkPrev"),n=$("wkNext"),nowB=$("wkNow");if(p)p.addEventListener("click",function(){state.schedWeek=Math.max(1,state.schedWeek-1);render();});if(n)n.addEventListener("click",function(){state.schedWeek=Math.min(20,state.schedWeek+1);render();});if(nowB)nowB.addEventListener("click",function(){state.schedWeek=termWeek(shanghaiToday());state.schedDay=dow17(shanghaiToday());render();});
+    root.querySelectorAll("[data-day]").forEach(function(b){b.addEventListener("click",function(){state.schedDay=+b.getAttribute("data-day");render();});});
+  }
+  if(s==="tasks"){
+    var add=$("ntAdd");function submit(){var t=$("ntTitle").value.trim(),err=$("ntErr");if(!t){err.textContent="先写下要做的事";err.classList.remove("hidden");return;}state.tasks.push({id:state.nextTaskId++,title:t,due:$("ntDue").value||null,priority:+$("ntPrio").value,done:false});render();}
+    if(add)add.addEventListener("click",submit);var ti=$("ntTitle");if(ti)ti.addEventListener("keydown",function(e){if(e.key==="Enter")submit();});
+    root.querySelectorAll("[data-task-prio]").forEach(function(b){b.addEventListener("click",function(){var t=state.tasks.find(function(x){return x.id===+b.getAttribute("data-task-prio");});if(t)t.priority=(t.priority+1)%3;render();});});
+    root.querySelectorAll("[data-task-done]").forEach(function(b){b.addEventListener("click",function(){var t=state.tasks.find(function(x){return x.id===+b.getAttribute("data-task-done");});if(t)t.done=!t.done;render();});});
+    root.querySelectorAll("[data-task-del]").forEach(function(b){b.addEventListener("click",function(){state.tasks=state.tasks.filter(function(x){return x.id!==+b.getAttribute("data-task-del");});render();});});
+    var cp=$("calPrev"),cn=$("calNext");function shift(m){var p2=state.calMonth.split("-").map(Number);var d=new Date(p2[0],p2[1]-1+m,1);state.calMonth=todayStr(d).slice(0,7);render();}
+    if(cp)cp.addEventListener("click",function(){shift(-1);});if(cn)cn.addEventListener("click",function(){shift(1);});
+    var cols=$("taskCols");if(cols&&window.innerWidth>=1024)cols.style.gridTemplateColumns="1fr 320px";
+  }
+  if(s==="notes"){
+    var grid=$("notesGrid");if(grid&&window.innerWidth>=1024)grid.style.gridTemplateColumns="280px 1fr";
+    function ensureNote(){var sel=state.notes.find(function(n){return n.id===state.noteSel;});if(sel)return sel;var n={id:state.nextNoteId++,title:"",content:"",tags:"",updatedAt:Date.now()};state.notes.unshift(n);state.noteSel=n.id;return n;}
+    function syncFromInputs(renderAfter){var titleEl=$("noteTitle"),tagEl=$("noteTags"),conEl=$("noteContent");if(!titleEl)return;var n=ensureNote();n.title=titleEl.value;n.tags=tagEl?tagEl.value:"";if(conEl)n.content=conEl.value;n.updatedAt=Date.now();if(renderAfter)render();}
+    var nb=$("noteNew");if(nb)nb.addEventListener("click",function(){var n={id:state.nextNoteId++,title:"",content:"",tags:"",updatedAt:Date.now()};state.notes.unshift(n);state.noteSel=n.id;state.noteMode="edit";render();});
+    root.querySelectorAll("[data-note-open]").forEach(function(b){b.addEventListener("click",function(){syncFromInputs(false);state.noteSel=+b.getAttribute("data-note-open");render();});});
+    root.querySelectorAll("[data-tag]").forEach(function(b){b.addEventListener("click",function(){state.tagFilter=b.getAttribute("data-tag");render();});});
+    root.querySelectorAll("[data-notemode]").forEach(function(b){b.addEventListener("click",function(){syncFromInputs(false);state.noteMode=b.getAttribute("data-notemode");render();});});
+    ["noteTitle","noteTags","noteContent"].forEach(function(id){var el=$(id);if(el)el.addEventListener("input",function(){syncFromInputs(false);var sv=$("noteSaved");if(sv)sv.textContent="已保存到本页 · "+new Date().toLocaleTimeString("zh-CN",{hour12:false});});});
+    var del=$("noteDel");if(del)del.addEventListener("click",function(){state.notes=state.notes.filter(function(n){return n.id!==state.noteSel;});state.noteSel=null;render();});
+  }
+  if(s==="checkin"){root.querySelectorAll("[data-habit]").forEach(function(b){b.addEventListener("click",function(){var hb=b.getAttribute("data-habit"),done=b.getAttribute("data-done")==="1",today=shanghaiToday();if(done)state.checkins=state.checkins.filter(function(c){return !(c.date===today&&c.habit===hb);});else state.checkins.push({date:today,habit:hb});render();});});}
+  if(s==="settings"){
+    root.querySelectorAll("[data-mode-set]").forEach(function(b){b.addEventListener("click",function(){state.settings.mode=b.getAttribute("data-mode-set");applyTheme();render();});});
+    root.querySelectorAll("[data-accent]").forEach(function(b){b.addEventListener("click",function(){state.settings.accent=b.getAttribute("data-accent");applyTheme();render();});});
+    var lr=$("layoutReset");if(lr)lr.addEventListener("click",function(){state.layout=WIDGETS.slice();render();});
+    root.querySelectorAll("[data-city-del]").forEach(function(b){b.addEventListener("click",function(){state.settings.cities=state.settings.cities.filter(function(c){return c!==b.getAttribute("data-city-del");});state.weatherData=null;render();loadWeather(false);});});
+    function addCity(){var v=$("cityIn").value.trim();if(!v)return;if(state.settings.cities.indexOf(v)===-1)state.settings.cities.push(v);render();loadWeather(false);}
+    var ca=$("cityAdd");if(ca)ca.addEventListener("click",addCity);var ci=$("cityIn");if(ci)ci.addEventListener("keydown",function(e){if(e.key==="Enter")addCity();});
+    var ex=$("doExport");if(ex)ex.addEventListener("click",function(){var data=JSON.stringify({tasks:state.tasks,notes:state.notes,checkins:state.checkins,reminders:state.reminders,settings:state.settings,layout:state.layout},null,2);var blob=new Blob([data],{type:"application/json"});var url=URL.createObjectURL(blob);var a=document.createElement("a");a.href=url;a.download="棱镜工作台公开版备份-"+shanghaiToday()+".json";a.click();URL.revokeObjectURL(url);var m=$("bkMsg");if(m)m.textContent="备份已下载";});
+    var imp=$("importFile");if(imp)imp.addEventListener("change",function(){var f=imp.files[0];if(!f)return;f.text().then(function(t){try{var p=JSON.parse(t);if(p.tasks)state.tasks=p.tasks;if(p.notes)state.notes=p.notes;if(p.checkins)state.checkins=p.checkins;if(p.reminders)state.reminders=p.reminders;if(p.settings)state.settings=Object.assign(state.settings,p.settings);if(p.layout)state.layout=p.layout;state.nextTaskId=Math.max.apply(null,[6].concat(state.tasks.map(function(x){return x.id+1;})));state.nextNoteId=Math.max.apply(null,[1].concat(state.notes.map(function(x){return x.id+1;})));state.nextRemId=Math.max.apply(null,[1].concat(state.reminders.map(function(x){return x.id+1;})));applyTheme();render();var m=$("bkMsg");if(m)m.textContent="导入完成，数据已恢复到本页";}catch(e){var m2=$("bkMsg");if(m2){m2.style.color="#e33f54";m2.textContent="导入失败：文件无效";}}});});
+  }
+}
+function applyTheme(){document.documentElement.dataset.mode=state.settings.mode;document.documentElement.style.setProperty("--accent",state.settings.accent);}
+/* ===== 天气 Open-Meteo（与全栈版同一组接口与字段：实况/体感/湿度/风/逐小时/降雨概率 + US AQI） ===== */
+function loadWeather(rerender){
+  if(state.weatherLoading)return;state.weatherLoading=true;
+  var cities=state.settings.cities.slice();
+  var known={"西安":{lat:34.3416,lon:108.9398},"清远":{lat:23.682,lon:113.056}};
+  function fetchCity(city){
+    function fc(lat,lon,name){
+      var main=fetch("https://api.open-meteo.com/v1/forecast?latitude="+lat+"&longitude="+lon+"&current=temperature_2m,weather_code,apparent_temperature,relative_humidity_2m,wind_speed_10m,wind_direction_10m,is_day&hourly=temperature_2m,weather_code,precipitation_probability&daily=temperature_2m_max,temperature_2m_min,weather_code,precipitation_probability_max&forecast_days=5&timezone=Asia%2FShanghai").then(function(r){return r.json();}).then(function(j){
+        var days=j.daily?j.daily.time.map(function(t,i){return{date:t,max:j.daily.temperature_2m_max[i],min:j.daily.temperature_2m_min[i],code:j.daily.weather_code[i]};}):[];
+        var hourly=[],hh=j.hourly,cur=j.current?j.current.time:"";
+        if(hh&&cur){var idx=hh.time.indexOf(cur);if(idx<0){for(var k=0;k<hh.time.length;k++){if(hh.time[k].slice(0,13)===cur.slice(0,13)){idx=k;break;}}}if(idx<0)idx=0;hourly=hh.time.slice(idx,idx+6).map(function(t,i2){return{time:t.slice(11,16),temp:hh.temperature_2m[idx+i2],code:hh.weather_code[idx+i2],pop:hh.precipitation_probability[idx+i2]};});}
+        return{city:name,found:true,temp:j.current?j.current.temperature_2m:null,code:j.current?j.current.weather_code:-1,feelsLike:j.current?j.current.apparent_temperature:null,humidity:j.current?j.current.relative_humidity_2m:null,windSpeed:j.current?j.current.wind_speed_10m:null,windDir:j.current?j.current.wind_direction_10m:null,isDay:j.current?j.current.is_day===1:true,precipProb:j.daily&&j.daily.precipitation_probability_max?j.daily.precipitation_probability_max[0]:null,days:days,hourly:hourly,aqi:null};
+      });
+      var aqiF=fetch("https://air-quality-api.open-meteo.com/v1/air-quality?latitude="+lat+"&longitude="+lon+"&current=us_aqi&forecast_days=1").then(function(r){return r.json();}).then(function(a){return a.current&&typeof a.current.us_aqi==="number"?a.current.us_aqi:null;}).catch(function(){return null;});
+      return Promise.all([main,aqiF]).then(function(res){res[0].aqi=res[1];return res[0];});
+    }
+    if(known[city])return fc(known[city].lat,known[city].lon,city).catch(function(){return{city:city,found:false,error:true,days:[],hourly:[]};});
+    return fetch("https://geocoding-api.open-meteo.com/v1/search?name="+encodeURIComponent(city)+"&count=1&language=zh&format=json").then(function(r){return r.json();}).then(function(g){if(!g.results||!g.results.length)return{city:city,found:false,days:[],hourly:[]};return fc(g.results[0].latitude,g.results[0].longitude,g.results[0].name||city);}).catch(function(){return{city:city,found:false,error:true,days:[],hourly:[]};});
+  }
+  Promise.all(cities.map(fetchCity)).then(function(res){state.weatherData=res;state.weatherLoading=false;if(state.section==="overview"||state.section==="settings")renderSection();}).catch(function(){state.weatherLoading=false;state.weatherData=null;if(state.section==="overview")renderSection();});
+}
+/* 光标聚光灯：全局 pointermove 把光标在卡片内的坐标写入 --mx/--my，::before 据此画 130px 单色系小光圈；卡片本身不动 */
+if(!window.matchMedia("(prefers-reduced-motion: reduce)").matches){
+  var lastSpot=null;
+  window.addEventListener("pointermove",function(e){
+    var t=e.target&&e.target.closest?e.target.closest(".glass, .spot-host"):null;
+    if(t!==lastSpot){if(lastSpot){lastSpot.style.removeProperty("--mx");lastSpot.style.removeProperty("--my");}lastSpot=t;}
+    if(t){var r=t.getBoundingClientRect();t.style.setProperty("--mx",(e.clientX-r.left)+"px");t.style.setProperty("--my",(e.clientY-r.top)+"px");}
+  },{passive:true});
+}
+/* 时钟每 30 秒刷新总览 */
+setInterval(function(){if(state.section==="overview")renderSection();},30000);
+window.addEventListener("resize",function(){updateCapsule();});
+applyTheme();render();loadWeather(false);
+</script>
+</body>
+</html>
